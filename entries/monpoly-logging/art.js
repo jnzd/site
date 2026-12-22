@@ -192,9 +192,12 @@
     };
 
     const rnd = seeded(3);
-    let step = 0, version = 0, running = false, timer = 0;
+    let step = 0, version = 0, running = false, busy = false, timer = 0;
     async function cycle() {
-      if (!running) return;
+      // A cycle cut off by scrolling away still finishes its packets; coming
+      // back meanwhile must not start a second one next to it.
+      if (!running || busy) return;
+      busy = true;
       step++;
       if (step % 7 === 0) {
         // policy change
@@ -216,7 +219,8 @@
           await send(E.in, 'verdict', -1, 0, 800);
         }
       }
-      timer = setTimeout(cycle, 350);
+      busy = false;
+      if (running) timer = setTimeout(cycle, 350);
     }
     whenVisible(svg, () => { if (!running) { running = true; cycle(); } }, () => { running = false; clearTimeout(timer); });
   })();

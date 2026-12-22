@@ -14,6 +14,9 @@
   const trail = rail && rail.querySelector('.rail-trail');
   const trailC = trail && trail.querySelector('.c');
   const trailS = trail && trail.querySelector('.s');
+  // The contents menu (thesis pages) lists the same sections in the same order.
+  const menu = document.getElementById('contents');
+  const entries = menu ? [...menu.querySelectorAll('a')] : [];
   let start = 0, span = 1, railH = 0;
   let tops = [];  // each heading's position in the document, px
   let pos = [];   // each tick's position on the rail, 0..1
@@ -62,8 +65,10 @@
     let current = -1;
     while (current + 1 < tops.length && tops[current + 1] <= line) current++;
     if (current === shownCurrent) return;
-    if (shownCurrent >= 0) links[shownCurrent].removeAttribute('aria-current');
-    if (current >= 0) links[current].setAttribute('aria-current', 'location');
+    for (const list of [links, entries]) {
+      list[shownCurrent]?.removeAttribute('aria-current');
+      list[current]?.setAttribute('aria-current', 'location');
+    }
     shownCurrent = current;
     if (trail) {
       let chapter = current;
@@ -138,6 +143,23 @@
     zone.addEventListener('click', () => { if (hot >= 0) links[hot].click(); });
   }
 
+  // The menu opens at the current section. Following a link closes it and puts
+  // the keyboard (and a screen reader) at the heading, not back at the button.
+  if (menu?.hidePopover) {
+    menu.addEventListener('toggle', (e) => {
+      const a = e.newState === 'open' && entries[shownCurrent];
+      if (a) menu.scrollTop = a.offsetTop - menu.clientHeight / 2;
+    });
+    menu.addEventListener('click', (e) => {
+      const a = e.target.closest('a');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      menu.hidePopover();
+      const heading = sections[entries.indexOf(a)];
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    });
+  }
+
   let queued = false;
   window.addEventListener('scroll', () => {
     if (queued) return;
@@ -169,7 +191,17 @@
   }
   function set(el, more) {
     if ((el.dataset.more || '') === more) return;
-    if (more) el.dataset.more = more; else delete el.dataset.more;
+    // Without a mouse, a box has to take the focus to be scrolled.
+    if (!more) {
+      delete el.dataset.more;
+      for (const a of ['tabindex', 'role', 'aria-label']) el.removeAttribute(a);
+      return;
+    }
+    el.dataset.more = more;
+    if (el.hasAttribute('tabindex')) return;
+    el.tabIndex = 0;
+    if (el.tagName !== 'OL') el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', `${el.matches('.katex-display') ? 'Formula' : el.matches('.table-scroll') ? 'Table' : el.matches('ol') ? 'Algorithm' : 'Code'}, scrolls sideways`);
   }
   const mark = (el) => set(el, moreOf(el));
   // All boxes are measured before any is changed.
@@ -182,6 +214,31 @@
 })();
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Runs a title drawing's animation while it is on screen, with a button to
+// pause it. The choice holds for every page and visit. (Also used by art.js.)
+function animateWhileVisible(svg, start, stop) {
+  let visible = false, paused = false;
+  try { paused = localStorage.getItem('motion') === 'off'; } catch {}
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'motion-toggle';
+  const render = () => {
+    b.innerHTML = `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="${paused ? 'M5 3l8 5-8 5z' : 'M4 3h3v10H4zM9 3h3v10H9z'}"/></svg>`;
+    b.title = paused ? 'Play the animation' : 'Pause the animation';
+    b.setAttribute('aria-label', b.title);
+  };
+  const apply = () => (visible && !paused ? start() : stop());
+  b.addEventListener('click', () => {
+    paused = !paused;
+    try { paused ? localStorage.setItem('motion', 'off') : localStorage.removeItem('motion'); } catch {}
+    render();
+    apply();
+  });
+  render();
+  svg.after(b);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; apply(); }).observe(svg);
+}
 
 // Title page visual: four layers from the law down to a running system. Many
 // events at the top thin out layer by layer; now and then one falls through,
@@ -274,10 +331,9 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   // Only animate while the drawing is on screen.
   let running = false;
-  new IntersectionObserver(([e]) => {
-    if (e.isIntersecting && !running) { running = true; last = 0; requestAnimationFrame(tick); }
-    else if (!e.isIntersecting) running = false;
-  }).observe(svg);
+  animateWhileVisible(svg, () => {
+    if (!running) { running = true; last = 0; requestAnimationFrame(tick); }
+  }, () => { running = false; });
 })();
 
 // Web-only figures draw their branches once they scroll into view.
@@ -374,8 +430,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduceMotion) { svg.classList.add('still'); return; }
   show(0);
   let timer = null;
-  new IntersectionObserver(([e]) => {
-    if (e.isIntersecting && !timer) timer = setInterval(() => { cur = (cur + 1) % pairs.length; show(cur); }, 2200);
-    else if (!e.isIntersecting && timer) { clearInterval(timer); timer = null; }
-  }).observe(svg);
+  animateWhileVisible(svg, () => {
+    if (!timer) timer = setInterval(() => { cur = (cur + 1) % pairs.length; show(cur); }, 2200);
+  }, () => { clearInterval(timer); timer = null; });
 })();

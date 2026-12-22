@@ -67,6 +67,11 @@
   "linkUpdates": {
     "https://gitlab.inf.ethz.ch/OU-BASIN/lex/": "https://github.com/francois-hublet/lex"
   },
+  "imageAlts": {
+    "assets/github-copilot-icon.svg": "",
+    "assets/deepl.svg": "",
+    "assets/chatgpt.svg": ""
+  },
   "heroVisual": "hero-visual.html",
   "inserts": [
     {

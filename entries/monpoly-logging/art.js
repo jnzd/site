@@ -11,7 +11,6 @@
     return e;
   };
   const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const whenVisible = (node, start, stop) => new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(node);
 
   // ---- Thesis title: one trace, logged and monitored --------------------
   // Time points arrive at "now". Each is stored in QuestDB (the rows of dots,
@@ -140,7 +139,7 @@
       }
       requestAnimationFrame(tick);
     }
-    whenVisible(svg, () => { if (!running) { running = true; last = 0; requestAnimationFrame(tick); } }, () => { running = false; });
+    animateWhileVisible(svg, () => { if (!running) { running = true; last = 0; requestAnimationFrame(tick); } }, () => { running = false; });
   })();
 
   // ---- Talk title: the wrapper at work -----------------------------------
@@ -222,7 +221,7 @@
       busy = false;
       if (running) timer = setTimeout(cycle, 350);
     }
-    whenVisible(svg, () => { if (!running) { running = true; cycle(); } }, () => { running = false; clearTimeout(timer); });
+    animateWhileVisible(svg, () => { if (!running) { running = true; cycle(); } }, () => { running = false; clearTimeout(timer); });
   })();
 
   // ---- Inline formulas wider than their line scroll on their own --------
@@ -233,6 +232,8 @@
     const box = k.parentElement.getBoundingClientRect();
     const over = [...k.querySelectorAll('.katex-html > .base')].some((b) => b.getBoundingClientRect().right > box.right + 1);
     if (over) k.classList.add('wide');
+    // Focusable, so it can be scrolled with the keyboard.
+    if (over) k.tabIndex = 0; else k.removeAttribute('tabindex');
   });
   window.addEventListener('resize', markWide);
   window.addEventListener('load', markWide);

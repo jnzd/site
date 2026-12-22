@@ -24,7 +24,7 @@ Requires Node 20+, `pandoc` and `pdftoppm` (poppler) on the PATH.
 | `lib/postprocess.mjs`    | Numbering, cross-references, citations, code highlighting, math (KaTeX) |
 | `lib/talk.mjs`           | Turns a talk (hand-written slide sections) into a page linked to its thesis |
 | `lib/slides.mjs`         | Shows a PDF (original slides, the thesis PDF) as a page of images |
-| `lib/home.mjs`           | The landing page                                                 |
+| `lib/home.mjs`           | The landing page, with `theme/home.html`, `home.css` and `home.js` (the field of emails) |
 | `site.json`              | Site name, intro text, custom domain (`cname`), `analyticsToken` |
 
 ## Pages
@@ -59,8 +59,8 @@ decides the numbering), `textMacros`, `katexMacros`, `meta` (title-page facts
 LaTeX does not expose), `tikzFigures` and `imageReplacements` (SVG redrawings
 in `figures/`), `imageClasses`, `inserts` (web-only HTML placed `after` or
 `before` an element id), `bibliographyOrder`, `referenceLinks`, `heroVisual`,
-`scripts`, `public` (files served next to the page), `home` (the card on the
-home page) and `talks`.
+`scripts`, `public` (files served next to the page), `home` (year, kind, short
+name and text on the home page; talks can have one too) and `talks`.
 
 The build warns about any formula, reference or citation it could not convert.
 

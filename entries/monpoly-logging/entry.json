@@ -75,10 +75,8 @@
   "home": {
     "kind": "Bachelor's thesis, ETH Zurich",
     "year": "2023",
-    "order": 1,
-    "visualScripts": [
-      "art.js"
-    ]
+    "short": "Logging and monitoring for MonPoly",
+    "text": "A wrapper that hands every event to the monitor MonPoly, which checks it against a policy, and to the database QuestDB, which keeps it. When the policy changes, only the part of the log that the new policy needs is read again."
   },
   "talks": [
     {

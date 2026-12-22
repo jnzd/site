@@ -343,18 +343,18 @@
   <p>Each masked predicate becomes a condition on its table; the time points table is
   queried with the relative interval of the whole formula.</p>
   <div class="code-block"><pre class="listing" style="counter-reset: line 0"><code><span class="line"><span class="tok-kw">SELECT</span> * <span class="tok-kw">FROM</span> <span class="tok-fn">P</span> <span class="tok-kw">WHERE</span></span>
-<span class="line">    <span class="acc">(time_stamp &gt; &lt;NOW&gt;-60 AND time_stamp &lt;= &lt;NOW&gt;-20)</span></span>
+<span class="line">    <span class="acc">(ts &gt; &lt;NOW&gt;-60 AND ts &lt;= &lt;NOW&gt;-20)</span></span>
 <span class="line">    <span class="tok-kw">OR</span></span>
 <span class="line">    <span class="acc">(x2 = "a" AND</span></span>
-<span class="line">    <span class="acc">time_stamp &gt; &lt;NOW&gt;-30 AND time_stamp &lt;= &lt;NOW&gt;-0)</span>;</span>
+<span class="line">    <span class="acc">ts &gt; &lt;NOW&gt;-30 AND ts &lt;= &lt;NOW&gt;-0)</span>;</span>
 <span class="line"><span class="tok-kw">SELECT</span> * <span class="tok-kw">FROM</span> <span class="tok-fn">Q</span> <span class="tok-kw">WHERE</span></span>
 <span class="line">    <span class="acc">(x2 = 2 AND</span></span>
-<span class="line">    <span class="acc">time_stamp &gt; &lt;NOW&gt;-30 AND time_stamp &lt;= &lt;NOW&gt;-0)</span>;</span>
+<span class="line">    <span class="acc">ts &gt; &lt;NOW&gt;-30 AND ts &lt;= &lt;NOW&gt;-0)</span>;</span>
 <span class="line"><span class="tok-kw">SELECT</span> * <span class="tok-kw">FROM</span> <span class="tok-fn">R</span> <span class="tok-kw">WHERE</span></span>
 <span class="line">    <span class="acc">(x2 = "c" AND</span></span>
-<span class="line">    <span class="acc">time_stamp &gt; &lt;NOW&gt;-60 AND time_stamp &lt;= &lt;NOW&gt;-0)</span>;</span>
+<span class="line">    <span class="acc">ts &gt; &lt;NOW&gt;-60 AND ts &lt;= &lt;NOW&gt;-0)</span>;</span>
 <span class="line"><span class="tok-kw">SELECT</span> * <span class="tok-kw">FROM</span> <span class="tok-fn">time_points</span> <span class="tok-kw">WHERE</span></span>
-<span class="line">    <span class="tok-fn">(time_stamp &gt; &lt;NOW&gt;-60 AND time_stamp &lt;= &lt;NOW&gt;-0)</span>;</span></code></pre></div>
+<span class="line">    <span class="tok-fn">(ts &gt; &lt;NOW&gt;-60 AND ts &lt;= &lt;NOW&gt;-0)</span>;</span></code></pre></div>
   <p class="notes"><a data-thesis="conversion-to-sql-query">§4.4 Conversion to SQL-Query</a></p>
 </section>
 

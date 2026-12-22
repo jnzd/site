@@ -26,9 +26,11 @@ let failed = 0;
       return out;
     });
     await p.evaluate(() => document.getElementById('run').click());
-    await p.waitForFunction(() => /^(Done|Errors)/.test(document.getElementById('status').textContent));
+    await p.waitForFunction(() => /^(Compiled|\d+ errors?)/.test(document.getElementById('status').textContent) && !document.getElementById('run').disabled);
     let o = await pageOverlaps(); failed += o.length;
     console.log(name, 'mfotl: warnings', await p.$$eval('#warnings li', l => l.length), 'page overlaps', JSON.stringify(o));
+    // Phones show one section at a time.
+    await p.evaluate(() => { if (innerWidth <= 860) document.querySelector('#jump a[data-for="lexdoc"]').click(); });
     for (const st of ['site', 'statute', 'lexdoc']) {
       await p.selectOption('#docstyle', st);
       await p.waitForTimeout(1200);

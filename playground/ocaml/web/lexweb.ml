@@ -50,6 +50,14 @@ let write_file name content =
 
 let run mode main names contents timeout =
   Buffer.clear out;
+  (* Lex numbers what it invents (_p1, _v1, Exception1, type variables) with
+     global counters; start them afresh, so each run of the same program
+     prints the same names. *)
+  Compiler.c := 0;
+  Enforceability.c1 := 0;
+  Enforceability.c2 := 0;
+  TypeTerm.c := -1;
+  Typing.c := -1;
   capture true;
   let log = ref "" and sig_out = ref "" and mfotl_out = ref "" in
   let take_log () = log := !log ^ Buffer.contents out; Buffer.clear out in

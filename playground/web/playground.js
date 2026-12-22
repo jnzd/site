@@ -1,19 +1,135 @@
-// Lex playground: Lex (OCaml compiled to JS or Wasm) and Z3 (z3-solver, Wasm)
+// Lex playground: Lex (OCaml compiled to JavaScript) and Z3 (z3-solver, Wasm)
 // both run in the page. Z3 is loaded only when a refinement needs it.
+//
+// `files` (name -> text) is the program; the editors write every change
+// into it. It is saved in the browser per example, can be shared as a link,
+// and is what Lex compiles.
 const $ = (id) => document.getElementById(id);
 const status = (s) => { $('status').textContent = s; };
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const phone = matchMedia('(max-width: 860px)');
+// Large legal-text sources (formex / Akoma Ntoso XML) are sent along but not shown.
+const shown = (f) => !f.endsWith('.xml');
+const baseName = (f) => f.split('/').pop();
+const sourceNames = () => Object.keys(files).filter(shown).sort((a, b) => (b === main) - (a === main));
 
-let examples = {}, files = {}, current = null, main = null;
-let runStart = 0;
+let examples = {}, exampleKey = null, files = {}, main = null, current = null;
+
 // Apple keyboards run with Cmd+Enter (CodeMirror's Mod), others with Ctrl+Enter.
 const apple = /Mac|iPhone|iPad|iPod/.test(navigator.platform) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1);
 if (apple) {
   document.querySelector('.shortcut .mod').textContent = '⌘';
   $('run').title = 'Run (⌘+Enter)';
 }
+
+// ---- Saved work ---------------------------------------------------------------
+// Per example, what differs from it: { main, changed: {name: text}, removed: [name] }.
+// A shared link carries the same, with the example it starts from (base).
+const STORE = 'lex-playground-work';
+let work = {};
+try { work = JSON.parse(localStorage.getItem(STORE)) || {}; } catch {}
+const SHARED = 'shared';
+const baseOf = (key) => (key === SHARED ? work[SHARED]?.base : key);
+function expand(rep, base) {
+  const fs = { ...(examples[base]?.files || {}) };
+  for (const f of rep?.removed || []) delete fs[f];
+  Object.assign(fs, rep?.changed || {});
+  return { files: fs, main: rep?.main && rep.main in fs ? rep.main : examples[base]?.main || Object.keys(fs)[0] };
+}
+function diff() {
+  const base = examples[baseOf(exampleKey)] || { files: {}, main: null };
+  const changed = {};
+  for (const [f, t] of Object.entries(files)) if (base.files[f] !== t) changed[f] = t;
+  const removed = Object.keys(base.files).filter((f) => !(f in files));
+  return { main, changed, removed };
+}
+const isEdited = (rep) => Object.keys(rep.changed).length || rep.removed.length || rep.main !== examples[baseOf(exampleKey)]?.main;
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  const rep = diff();
+  if (exampleKey === SHARED) work[SHARED] = { ...work[SHARED], ...rep };
+  else if (isEdited(rep)) work[exampleKey] = rep; else delete work[exampleKey];
+  try { localStorage.setItem(STORE, JSON.stringify(work)); } catch {}
+  renderExamples();
+}
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
+addEventListener('pagehide', save);
+
+function renderExamples() {
+  const keys = Object.keys(examples).concat(work[SHARED] ? [SHARED] : []);
+  const label = (k) => (k === SHARED ? 'Shared program' : k) + (k !== SHARED && work[k] ? ' (edited)' : '');
+  const sel = $('example');
+  if (sel.options.length !== keys.length || [...sel.options].some((o, i) => o.value !== keys[i] || o.text !== label(keys[i])))
+    sel.replaceChildren(...keys.map((k) => new Option(label(k), k)));
+  sel.value = exampleKey;
+  const edited = exampleKey === SHARED ? JSON.stringify(diff()) !== JSON.stringify(work.sharedLink || {}) : !!work[exampleKey];
+  $('reset').disabled = !edited;
+}
+
+function openProgram(key) {
+  exampleKey = key;
+  const { files: fs, main: m } = expand(work[key], baseOf(key));
+  files = fs; main = m; current = null;
+  editor.reset();
+  renderFiles();
+  renderExamples();
+  clearResult();
+  autoCheck = !heavy();
+  if (autoCheck) checkSoon(0);
+  else if (lexLoaded) idleStatus();
+}
+$('example').onchange = () => { save(); openProgram($('example').value); };
+$('reset').onclick = () => {
+  if (exampleKey === SHARED) work[SHARED] = { ...work.sharedLink };
+  else delete work[exampleKey];
+  try { localStorage.setItem(STORE, JSON.stringify(work)); } catch {}
+  openProgram(exampleKey);
+};
+// A large program (MiniTwit and the GDPR) takes seconds, during which Lex
+// holds the page: it waits for Run. Small ones are checked as you type.
+const heavy = () => Object.entries(files).filter(([f]) => shown(f)).reduce((n, [, t]) => n + t.length, 0) > 20000;
+
+// ---- Share --------------------------------------------------------------------
+const b64url = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+async function shareLink() {
+  const rep = { base: baseOf(exampleKey), ...diff() };
+  const code = b64url(await pipe(new TextEncoder().encode(JSON.stringify(rep)), new CompressionStream('deflate-raw')));
+  return `${location.origin}${location.pathname}#p=${code}`;
+}
+async function readLink() {
+  const m = location.hash.match(/^#p=([\w-]+)$/);
+  if (!m) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const rep = JSON.parse(new TextDecoder().decode(await pipe(unb64url(m[1]), new DecompressionStream('deflate-raw'))));
+    if (!rep || typeof rep.changed !== 'object') return null;
+    return { base: rep.base in examples ? rep.base : null, main: rep.main, changed: rep.changed, removed: rep.removed || [] };
+  } catch (e) { console.warn('bad link', e); return null; }
+}
+$('share').onclick = async () => {
+  save();
+  const url = await shareLink();
+  // Phones: the share sheet. Elsewhere: the clipboard.
+  if (navigator.share && phone.matches) { try { await navigator.share({ url }); } catch {} return; }
+  try { await navigator.clipboard.writeText(url); flash($('share'), 'Link copied'); }
+  catch { prompt('Copy this link:', url); }
+};
+
+// ---- Editors ------------------------------------------------------------------
+// Wide screens: one editor with a tab per file. Phones: every file in its own
+// editor, one after another (the "stack"), each under a header.
 let vimOn = false;
 try { vimOn = localStorage.getItem('lex-vim') === '1'; } catch {}
-const editor = LexEditor.createEditor($('source'), () => $('run').click(), { vimMode: vimOn });
+function edited(name, text) {
+  files[name] = text;
+  saveSoon();
+  checkSoon();
+}
+const editor = LexEditor.createEditor($('source'), () => run(), { vimMode: vimOn, onChange: edited });
+let stackEditors = new Map();
 $('vim').checked = vimOn;
 $('vim').onchange = () => {
   try { localStorage.setItem('lex-vim', $('vim').checked ? '1' : '0'); } catch {}
@@ -21,58 +137,181 @@ $('vim').onchange = () => {
   for (const ed of stackEditors.values()) ed.setVim($('vim').checked);
 };
 
-const stackMode = () => document.body.classList.contains('layout-stack') && matchMedia('(max-width: 860px)').matches;
-let stackEditors = new Map();
-function setFiles(ex) {
-  files = { ...ex.files };
-  main = ex.main;
-  editor.reset();
-  showTab(main);
-  buildStack();
+const ICON = {
+  more: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.1"/><circle cx="8" cy="8" r="1.1"/><circle cx="12.5" cy="8" r="1.1"/></svg>',
+  plus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>',
+  fold: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>',
+  copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"/></svg>',
+  download: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4.5 7 8 10.5 11.5 7M2 12.5V14.5h12v-2"/></svg>',
+};
+const el = (tag, props = {}, html) => { const e = Object.assign(document.createElement(tag), props); if (html) e.innerHTML = html; return e; };
+function button(icon, label, onclick) {
+  const b = el('button', { className: 'icon-button', title: label, onclick, type: 'button' }, ICON[icon]);
+  b.setAttribute('aria-label', label);
+  return b;
 }
-// Stack: one editor per source file, main first, each under its name.
+
+function renderFiles() {
+  if (current === null || !(current in files)) current = main;
+  // Tabs (wide screens).
+  editor.show(current, files[current]);
+  $('tabs').replaceChildren(...sourceNames().map((f) => {
+    const b = el('button', { className: f === current ? 'active' : '', type: 'button', onclick: () => { current = f; renderFiles(); } });
+    b.append(baseName(f));
+    if (f === main) b.append(el('span', { className: 'main', textContent: 'main' }));
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(f === current));
+    const wrap = el('span', { className: 'tab' + (f === current ? ' active' : '') });
+    wrap.append(b);
+    if (f === current) wrap.append(button('more', `More for ${baseName(f)}`, (e) => fileMenu(e.currentTarget, f)));
+    return wrap;
+  }), button('plus', 'Add a file', (e) => addFileMenu(e.currentTarget)));
+  $('tabs').lastChild.classList.add('add-file');
+  applyProblems();
+  if (phone.matches) buildStack();
+}
+// Phones: one editor per source file, main first.
+const stackFolded = new Set();
+function foldable(sec, id, label) {
+  const fold = sec.querySelector('.fold');
+  const set = (folded) => {
+    sec.classList.toggle('folded', folded);
+    fold.setAttribute('aria-expanded', String(!folded));
+    fold.title = (folded ? 'Expand ' : 'Collapse ') + label;
+    if (folded) stackFolded.add(id); else stackFolded.delete(id);
+  };
+  set(stackFolded.has(id));
+  fold.onclick = () => set(!sec.classList.contains('folded'));
+}
+function stackSection(id, name, tools) {
+  const sec = el('section', { className: 'stack-file' });
+  const head = el('h3', { className: 'stack-head' });
+  const fold = el('button', { className: 'fold', type: 'button' }, ICON.fold);
+  fold.append(el('span', { textContent: name }));
+  head.append(fold, ...tools);
+  sec.append(head);
+  foldable(sec, id, name);
+  return sec;
+}
 function buildStack() {
-  if (!document.body.classList.contains('layout-stack')) return;
-  const box = $('stack-src');
-  box.replaceChildren();
   stackEditors = new Map();
-  const names = Object.keys(files).filter((f) => !f.endsWith('.xml')).sort((a, b) => (b === main) - (a === main));
-  for (const f of names) {
-    const sec = document.createElement('section');
-    sec.className = 'stack-file';
-    sec.innerHTML = `<h3 class="stack-head"></h3><div class="stack-ed"></div>`;
-    sec.firstChild.textContent = f.split('/').pop();
-    if (f === main) sec.firstChild.append(Object.assign(document.createElement('span'), { className: 'main', textContent: 'main' }));
-    box.append(sec);
-    const ed = LexEditor.createEditor(sec.lastChild, () => $('run').click(), { vimMode: $('vim').checked });
+  $('stack-src').replaceChildren(...sourceNames().map((f) => {
+    const sec = stackSection('src:' + f, baseName(f), [button('more', `More for ${baseName(f)}`, (e) => fileMenu(e.currentTarget, f))]);
+    if (f === main) sec.querySelector('.fold').append(el('span', { className: 'main', textContent: 'main' }));
+    const box = el('div', { className: 'stack-ed' });
+    sec.append(box);
+    const ed = LexEditor.createEditor(box, () => run(), { vimMode: $('vim').checked, onChange: edited });
     ed.show(f, files[f]);
     stackEditors.set(f, ed);
-  }
+    return sec;
+  }), el('div', { className: 'stack-add' }));
+  const add = el('button', { className: 'button', type: 'button', onclick: (e) => addFileMenu(e.currentTarget) }, ICON.plus);
+  add.append('Add a file');
+  $('stack-src').lastChild.append(add);
+  applyProblems();
 }
-// The files as the editors have them.
-function syncFiles() {
-  if (stackMode()) for (const [f, ed] of stackEditors) files[f] = ed.value;
-  else files[current] = editor.value;
+// Crossing the phone width: the other set of editors takes over, from `files`.
+phone.addEventListener('change', () => {
+  if (phone.matches) buildStack();
+  else { stackEditors = new Map(); $('stack-src').replaceChildren(); editor.reset(); renderFiles(); }
+  renderOutput();
+});
+
+// ---- Files: add, rename, remove, main -----------------------------------------
+// A small menu under the button that opened it.
+let menu = null;
+function closeMenu() { if (menu) { menu.remove(); menu = null; } }
+document.addEventListener('pointerdown', (e) => { if (menu && !menu.contains(e.target)) closeMenu(); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+function openMenu(anchor, build) {
+  closeMenu();
+  menu = el('div', { className: 'file-menu' });
+  menu.setAttribute('role', 'menu');
+  build(menu);
+  document.body.append(menu);
+  const r = anchor.getBoundingClientRect();
+  const w = menu.offsetWidth;
+  menu.style.top = `${r.bottom + scrollY + 4}px`;
+  menu.style.left = `${Math.max(8, Math.min(r.left + scrollX, scrollX + innerWidth - w - 8))}px`;
+  (menu.querySelector('input') || menu.querySelector('button'))?.focus();
 }
-function showTab(name) {
-  if (current && !stackMode()) files[current] = editor.value;
-  current = name;
-  editor.show(name, files[name]);
-  // Large legal-text sources (formex / Akoma Ntoso XML) are sent along but not shown.
-  $('tabs').replaceChildren(...Object.keys(files).filter((f) => !f.endsWith('.xml')).map((f) => {
-    const b = document.createElement('button');
-    b.textContent = f.split('/').pop();
-    if (f === main) b.append(Object.assign(document.createElement('span'), { className: 'main', textContent: 'main' }));
-    b.className = f === name ? 'active' : '';
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-selected', String(f === name));
-    b.onclick = () => showTab(f);
-    return b;
+const item = (label, onclick, cls = '') => el('button', { type: 'button', className: 'item ' + cls, textContent: label, onclick: () => { closeMenu(); onclick(); } });
+function nameForm(m, { label, value, submit, hint }) {
+  const form = el('form', { className: 'name-form' });
+  const input = el('input', { value, spellcheck: false, autocapitalize: 'off', autocomplete: 'off' });
+  input.setAttribute('aria-label', label);
+  const note = el('p', { className: 'hint', textContent: hint || '' });
+  const ok = el('button', { type: 'submit', className: 'button primary', textContent: label });
+  form.append(input, ok, note);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const err = submit(input.value.trim());
+    if (err) { note.textContent = err; note.classList.add('bad'); input.focus(); } else closeMenu();
+  };
+  m.append(form);
+  // Select the name, not the extension.
+  requestAnimationFrame(() => { const dot = value.lastIndexOf('.'); input.setSelectionRange(value.lastIndexOf('/') + 1, dot > 0 ? dot : value.length); });
+}
+function checkName(name, except) {
+  if (!/^[\w-]+(\/[\w-]+)*\.(lex|rex)$/.test(name)) return 'A name like rules.lex or my_system.rex (letters, digits, _ and -).';
+  if (name !== except && name in files) return `There is already a file ${name}.`;
+  return null;
+}
+const dir = () => (main && main.includes('/') ? main.slice(0, main.lastIndexOf('/') + 1) : '');
+function fileMenu(anchor, f) {
+  openMenu(anchor, (m) => {
+    if (f !== main) m.append(item('Make main file', () => { main = f; current = f; afterFilesChanged(); }));
+    m.append(item('Rename…', () => openMenu(anchor, (m2) => nameForm(m2, {
+      label: 'Rename', value: f, hint: 'Other files that import or refine it keep the old name.',
+      submit: (to) => {
+        if (to === f) return null;
+        const err = checkName(to, f); if (err) return err;
+        const next = {};
+        for (const [k, v] of Object.entries(files)) next[k === f ? to : k] = v;
+        files = next;
+        editor.rename(f, to);
+        if (main === f) main = to;
+        if (current === f) current = to;
+        afterFilesChanged();
+        return null;
+      },
+    }))));
+    if (sourceNames().length > 1) m.append(item(`Remove ${baseName(f)}`, () => {
+      delete files[f];
+      editor.forget(f);
+      if (main === f) main = sourceNames()[0];
+      if (current === f) current = main;
+      afterFilesChanged();
+    }, 'danger'));
+  });
+}
+// A new file: a refinement of a .lex file when there is one to refine.
+function addFileMenu(anchor) {
+  const lexes = sourceNames().filter((f) => f.endsWith('.lex'));
+  const rex = lexes.length && !sourceNames().some((f) => f.endsWith('.rex'));
+  let n = 1, name;
+  do name = dir() + (rex ? 'my_system' : 'rules') + (n > 1 ? n : '') + (rex ? '.rex' : '.lex'); while (name in files && ++n);
+  openMenu(anchor, (m) => nameForm(m, {
+    label: 'Add', value: name,
+    hint: rex ? `A .rex file refines a .lex file, and becomes the main file.` : '.lex for a law, .rex for a system that refines one.',
+    submit: (f) => {
+      const err = checkName(f); if (err) return err;
+      const refined = lexes.find((x) => x.endsWith('.lex'));
+      files[f] = f.endsWith('.rex')
+        ? `refine ${refined ? baseName(refined).replace(/\.lex$/, '') : 'law'}\n\n# The events of your system, and the rules that refine the law's.\n`
+        : `law "${baseName(f).replace(/\.lex$/, '')}"\n\n`;
+      if (f.endsWith('.rex') && main.endsWith('.lex')) main = f;
+      current = f;
+      afterFilesChanged();
+      return null;
+    },
   }));
-  if (typeof renderStrip === 'function') {
-    renderStrip();
-    renderPicker($('tabs').parentNode, Object.keys(files).filter((f) => !f.endsWith('.xml')).map((f) => [f, f.split('/').pop() + (f === main ? '  (main)' : '')]), name, showTab);
-  }
+}
+function afterFilesChanged() {
+  renderFiles();
+  save();
+  autoCheck = !heavy();
+  checkSoon();
 }
 
 // ---- Z3, loaded on the first query --------------------------------------
@@ -121,31 +360,32 @@ self.lexZ3Check = (script) => {
   return 'unsat';
 };
 
-let engine = 'js';
-let lexReady = null;
-function loadLex(e) {
-  engine = e;
+// Lex runs as JavaScript (js_of_ocaml). The WebAssembly build
+// (wasm_of_ocaml) is not offered on the page: the choice means nothing to a
+// visitor, and loading it crashes Safari's page process (iPad, 2026-11).
+// ?engine=wasm loads it, for testing.
+const wantWasm = new URLSearchParams(location.search).get('engine') === 'wasm';
+let lexLoaded = false;
+async function loadLex() {
+  const e = wantWasm ? 'wasm' : 'js';
   const t = performance.now();
   status(`Loading Lex${e === 'wasm' ? ' (wasm)' : ''}…`);
   $('run').disabled = true;
-  delete self.lexRun;
-  lexReady = (async () => {
-    await loadScript(e === 'wasm' ? 'lexweb.bc.wasm.js' : 'lexweb.bc.js');
-    for (let i = 0; typeof self.lexRun !== 'function'; i++) {
-      if (i > 1000) throw new Error('Lex did not start');
-      await new Promise((r) => setTimeout(r, 10));
-    }
-    status(`Lex loaded${e === 'wasm' ? ' (wasm)' : ''} in ${Math.round(performance.now() - t)} ms`);
-    $('run').disabled = false;
-  })().catch((err) => status(String(err)));
+  await loadScript(e === 'wasm' ? 'lexweb.bc.wasm.js' : 'lexweb.bc.js');
+  for (let i = 0; typeof self.lexRun !== 'function'; i++) {
+    if (i > 1000) throw new Error('Lex did not start');
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  lexLoaded = true;
+  status(`Lex loaded${e === 'wasm' ? ' (wasm)' : ''} in ${Math.round(performance.now() - t)} ms`);
+  $('run').disabled = false;
 }
-
-async function runLex(mode, main, files) {
-  const assets = await (await fetch('lexdoc-assets.json')).json();
+let assets = null;
+async function runLex(mode) {
+  assets ||= await (await fetch('lexdoc-assets.json')).json();
   const all = { ...assets, ...files };
   for (let pass = 1; ; pass++) {
     guessed = [];
-    await new Promise((r) => setTimeout(r, 0)); // let the status line paint
     const r = self.lexRun(mode, main, Object.keys(all), Object.values(all), '5000');
     const res = { ok: r.ok, output: r.output, sig: r.sig || '', mfotl: r.mfotl || '', log: r.log || '', smt: Array.from(r.smt, (q) => [q[0], q[1]]), passes: pass };
     if (!guessed.length) return res;
@@ -161,113 +401,149 @@ async function runLex(mode, main, files) {
   }
 }
 
-// ---- MFOTL output: one tab per file -----------------------------------------
-// Lex writes the signature and the formula as two files (lex -o name gives
-// name.sig and name.mfotl); the playground shows them as two tabs. Warnings go
-// in their own strip above. Everything else Lex prints while compiling is
-// in "Lex's debug output", collapsed under the output.
-const WARNING = /^Warning\b/;
-let lastResult = null, outFiles = [], outTab = null;
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const hl = (s) => LexEditor.highlightMfotl(s);
-
-function showWarnings(r, d) {
-  // Lexdoc's run can warn too (say, about a docstring); each warning once.
-  const log = r.log + (d ? '\n' + d.log : '');
-  const ws = [...new Set(log.split('\n'))].filter((l) => WARNING.test(l)).map((l) => l.replace(/^Warning( at [^:]*)?:\s*/, (m, at) => (at ? at.slice(4) + ': ' : '')));
-  $('warnings').hidden = ws.length === 0;
-  $('warnings').replaceChildren(...ws.map((w) => Object.assign(document.createElement('li'), { textContent: w })));
+// ---- Problems: Lex's errors and warnings, placed in the source ---------------
+// Lex reports "Type error at ./file.lex:49:8-25: message" (or 14:10-16:15
+// across lines): 1-based lines, 0-based columns.
+const AT = /^(?:(\w+) )?(error|warning)\b(?: at ([^\s:]+):(\d+):(\d+)-(?:(\d+):)?(\d+))?:?\s*([\s\S]*)$/i;
+function fileOf(name) {
+  name = name.replace(/^\.\//, '');
+  if (name in files) return name;
+  return Object.keys(files).find((f) => f.endsWith('/' + name) || name.endsWith('/' + f)) || null;
 }
-
-// Clex.to_string prints "Signature:\n<sig>\n\nFormula:\n<formula>\n".
-function splitOutput(text) {
-  const m = text.match(/^Signature:\n([\s\S]*?)\n\nFormula:\n([\s\S]*?)\n*$/);
-  return m ? { sig: m[1], mfotl: m[2] } : null;
+function parseProblem(text, severity) {
+  // Some syntax errors escape Lex's parser without a place.
+  if (/Parser\.MenhirBasics\.Error/.test(text))
+    return { severity, kind: 'syntax error', message: 'Lex could not parse the program, and did not say where. Look at what you changed last; an unfinished rule at the end of a file is a common cause.' };
+  const m = text.trim().match(AT);
+  if (!m) return { severity, message: text.trim() };
+  const [, kind, , file, line, col, endLine, endCol, message] = m;
+  const p = { severity, kind: kind ? `${kind} ${m[2].toLowerCase()}` : m[2].toLowerCase(), message: message.trim() };
+  if (file && fileOf(file)) Object.assign(p, { file: fileOf(file), line: +line, col: +col, endLine: endLine ? +endLine : +line, endCol: +endCol });
+  return p;
 }
-
-function renderOutput(r) {
-  const base = (main || 'lex').split('/').pop().replace(/\.\w+$/, '');
-  // The two files `lex -o name` writes; older builds only had the printed text.
-  const split = !r.ok ? null : (r.sig || r.mfotl) ? { sig: r.sig, mfotl: r.mfotl } : splitOutput(r.output);
-  outFiles = split
-    ? [{ id: 'sig', name: base + '.sig', text: split.sig }, { id: 'mfotl', name: base + '.mfotl', text: split.mfotl }]
-    : [{ id: 'errors', name: r.ok ? 'output' : 'errors', text: r.output.trim() }];
-  if (document.body.classList.contains('layout-two')) outFiles.push({ id: 'lexdoc', name: 'Lexdoc', text: '' });
-  if (!outFiles.some((f) => f.id === outTab)) outTab = outFiles[split ? 1 : 0].id;
-  showOutTab(outTab);
-  renderStackOut();
+let problems = [];
+function collectProblems(r, d) {
+  const out = [];
+  if (r && !r.ok) for (const block of r.output.trim().split(/\n\s*\n/)) if (block.trim()) out.push(parseProblem(block, 'error'));
+  const log = (r?.log || '') + '\n' + (d?.log || '');
+  for (const l of new Set(log.split('\n'))) if (/^Warning\b/.test(l)) out.push(parseProblem(l, 'warning'));
+  return out;
 }
-// Stack: every output file one after another, each under its name with its
-// own copy and download buttons.
-// Folded output files, kept across runs (by id: sig, mfotl, errors).
-const stackFolded = new Set();
-function renderStackOut() {
-  if (!document.body.classList.contains('layout-stack')) return;
-  $('stack-out').replaceChildren(...outFiles.filter((f) => f.id !== 'lexdoc').map((f) => {
-    const sec = document.createElement('section');
-    sec.className = 'stack-file';
-    sec.innerHTML = `<h3 class="stack-head"><button class="fold" aria-expanded="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg><span></span></button><button class="icon-button" title="Copy" aria-label="Copy"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"/></svg></button>`
-      + `<button class="icon-button" title="Download" aria-label="Download"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4.5 7 8 10.5 11.5 7M2 12.5V14.5h12v-2"/></svg></button></h3>`;
-    sec.querySelector('span').textContent = f.name;
-    const [fold, copy, dl] = sec.querySelectorAll('button');
-    const setFold = (folded) => {
-      sec.classList.toggle('folded', folded);
-      fold.setAttribute('aria-expanded', String(!folded));
-      fold.title = (folded ? 'Expand ' : 'Collapse ') + f.name;
-      if (folded) stackFolded.add(f.id); else stackFolded.delete(f.id);
-    };
-    setFold(stackFolded.has(f.id));
-    fold.onclick = () => setFold(!sec.classList.contains('folded'));
-    copy.onclick = async () => { try { await navigator.clipboard.writeText(f.text); flash(copy, 'Copied'); } catch { flash(copy, 'Copy failed'); } };
-    dl.onclick = () => lexSaveHtml(f.text + '\n', f.id === 'trace' || f.id === 'errors' ? f.name + '.txt' : f.name, 'text/plain');
-    if (f.id === 'trace') sec.insertAdjacentHTML('beforeend', `<div class="trace">${f.html}</div>`);
-    else {
-      const pre = document.createElement('pre');
-      pre.className = 'stack-pre' + (f.id === 'errors' ? ' error' : '');
-      pre.innerHTML = f.id === 'errors' ? esc(f.text) : hl(f.text);
-      sec.append(pre);
+function applyProblems() {
+  const byFile = {};
+  for (const p of problems) if (p.file) (byFile[p.file] ||= []).push(p);
+  editor.setProblems(byFile);
+  for (const ed of stackEditors.values()) ed.setProblems(byFile);
+}
+// Shows the place of a problem in its file.
+function reveal(p) {
+  if (phone.matches) {
+    setView('source-pane');
+    const ed = stackEditors.get(p.file);
+    if (!ed) return;
+    const sec = ed.view.dom.closest('.stack-file');
+    if (sec.classList.contains('folded')) sec.querySelector('.fold').click();
+    ed.reveal(p);
+  } else {
+    if (current !== p.file) { current = p.file; renderFiles(); }
+    editor.reveal(p);
+  }
+}
+// A list of problems; those with a place are links to it.
+function problemList(list, cls) {
+  const ul = el('ul', { className: cls });
+  for (const p of list) {
+    const li = el('li', { className: p.severity });
+    if (p.file) {
+      const a = el('button', { type: 'button', className: 'where', textContent: `${baseName(p.file)}:${p.line}`, onclick: () => reveal(p) });
+      a.title = `Show ${p.file}, line ${p.line}`;
+      li.append(a, ' ');
     }
-    return sec;
-  }));
+    li.append(el('span', { textContent: (p.severity === 'error' && p.kind ? p.kind[0].toUpperCase() + p.kind.slice(1) + ': ' : '') + p.message }));
+    ul.append(li);
+  }
+  return ul;
+}
+
+// ---- Output: name.sig and name.mfotl, as `lex -o name` writes them ------------
+// The formula is laid out to fit the pane (LexEditor.formatMfotl); copy and
+// download give Lex's own text. On a failed run: the errors, each a link to
+// its place. Warnings go in a strip above either.
+let lastResult = null, outFiles = [], outTab = 'mfotl';
+const hl = (s) => LexEditor.highlightMfotl(s);
+// Characters that fit on a line of a box, in its monospace font.
+let charWidth = 0;
+function columns(box) {
+  if (!charWidth) {
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = getComputedStyle(box).font;
+    charWidth = c.measureText('MMMMMMMMMM').width / 10 || 8;
+  }
+  const cs = getComputedStyle(box);
+  const w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  return Math.max(36, Math.floor(w / charWidth) - 1);
+}
+function outHtml(f, box) {
+  if (f.id === 'mfotl') return hl(LexEditor.formatMfotl(f.text, columns(box)));
+  return hl(f.text);
+}
+function renderOutput() {
+  const r = lastResult;
+  const name = (main || 'lex').split('/').pop().replace(/\.\w+$/, '');
+  const errs = problems.filter((p) => p.severity === 'error');
+  outFiles = !r ? [] : r.ok
+    ? [{ id: 'sig', name: name + '.sig', text: r.sig }, { id: 'mfotl', name: name + '.mfotl', text: r.mfotl }]
+    : [{ id: 'errors', name: errs.length === 1 ? '1 error' : `${errs.length} errors`, text: r.output.trim() }];
+  const warns = problems.filter((p) => p.severity === 'warning');
+  $('warnings').hidden = !warns.length;
+  $('warnings').replaceChildren(...(warns.length ? [problemList(warns, 'problems')] : []));
+  if (phone.matches) renderStackOut(); else showOutTab(outFiles.some((f) => f.id === outTab) ? outTab : outFiles[outFiles.length - 1]?.id);
+}
+function fileBody(f, box) {
+  if (f.id === 'errors') { box.className = (box.className.replace(/\s*error\b/, '')) + ' error'; box.replaceChildren(problemList(problems.filter((p) => p.severity === 'error'), 'problems')); }
+  else { box.classList.remove('error'); box.innerHTML = outHtml(f, box); }
 }
 function showOutTab(id) {
   outTab = id;
   const f = outFiles.find((x) => x.id === id);
-  $('out-tabs').replaceChildren(...outFiles.map((x) => {
-    const b = document.createElement('button');
-    b.textContent = document.body.classList.contains('layout-chips') && /\.(sig|mfotl)$/.test(x.name) ? x.name.replace(/^.*\./, '.') : x.name;
-    b.title = x.name;
-    b.className = x.id === id ? 'active' : '';
+  $('out-tabs').replaceChildren(...(outFiles.length ? outFiles.map((x) => {
+    const b = el('button', { type: 'button', className: x.id === id ? 'active' : '', textContent: x.name, onclick: () => showOutTab(x.id) });
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', String(x.id === id));
-    b.onclick = () => showOutTab(x.id);
     return b;
-  }));
-  renderStrip();
-  renderPicker($('out-tabs').parentNode, outFiles.map((x) => [x.id, x.name]), id, showOutTab);
-  $('out-tools').hidden = id === 'lexdoc';
-  document.body.dataset.outtab = id;
-  if (id === 'lexdoc') { $('output').hidden = true; $('trace').hidden = true; fitDoc(); return; }
-  $('trace').hidden = id !== 'trace';
-  $('output').hidden = id === 'trace';
-  if (id === 'trace') { $('trace').innerHTML = f.html; return; }
-  $('output').className = id === 'errors' ? 'error' : '';
-  $('output').innerHTML = id === 'errors'
-    ? f.text.split('\n').map((l) => (/error|exception|cannot/i.test(l) ? `<span class="err">${esc(l)}</span>` : esc(l))).join('\n')
-    : hl(f.text);
+  }) : [el('span', { className: 'pane-title', textContent: 'MFOTL' })]));
+  $('out-tools').hidden = !f || f.id === 'errors';
+  if (f) fileBody(f, $('output')); else $('output').replaceChildren();
 }
-$('out-copy').onclick = async () => {
-  const f = outFiles.find((x) => x.id === outTab);
-  try { await navigator.clipboard.writeText(f.text); flash($('out-copy'), 'Copied'); } catch { flash($('out-copy'), 'Copy failed'); }
-};
-$('out-download').onclick = () => {
-  const f = outFiles.find((x) => x.id === outTab);
-  lexSaveHtml(f.text + '\n', f.id === 'trace' ? f.name + '.txt' : f.id === 'errors' ? f.name + '.txt' : f.name, 'text/plain');
-};
-function flash(button, text) {
-  const t = button.title;
-  button.title = text; button.classList.add('done');
-  setTimeout(() => { button.title = t; button.classList.remove('done'); }, 1200);
+const copyText = async (b, text) => { try { await navigator.clipboard.writeText(text); flash(b, 'Copied'); } catch { flash(b, 'Copy failed'); } };
+$('out-copy').onclick = () => copyText($('out-copy'), outFiles.find((x) => x.id === outTab).text);
+$('out-download').onclick = () => { const f = outFiles.find((x) => x.id === outTab); lexSaveHtml(f.text + '\n', f.name, 'text/plain'); };
+// Phones: the output files one after another, each foldable.
+function renderStackOut() {
+  $('stack-out').replaceChildren(...outFiles.map((f) => {
+    const tools = f.id === 'errors' ? [] : [button('copy', `Copy ${f.name}`, (e) => copyText(e.currentTarget, f.text)),
+      button('download', `Download ${f.name}`, () => lexSaveHtml(f.text + '\n', f.name, 'text/plain'))];
+    const sec = stackSection('out:' + f.id, f.name, tools);
+    const box = el('pre', { className: 'stack-pre' });
+    sec.append(box);
+    // Measure once the box is in the page.
+    requestAnimationFrame(() => fileBody(f, box));
+    return sec;
+  }));
+}
+// Re-lay the formula when the pane changes width.
+let lastCols = 0;
+new ResizeObserver(() => {
+  const box = phone.matches ? $('stack-out') : $('output');
+  if (!box.clientWidth) return;
+  const c = columns(box);
+  if (c !== lastCols) { lastCols = c; if (lastResult?.ok) renderOutput(); }
+}).observe($('output-pane'));
+function flash(b, text) {
+  const t = b.title;
+  b.title = text; b.classList.add('done');
+  b.dataset.flash = text;
+  setTimeout(() => { b.title = t; b.classList.remove('done'); delete b.dataset.flash; }, 1400);
 }
 
 // Lexdoc styles: extra style sheets laid over Lex's own (see web/lexdoc/).
@@ -359,8 +635,9 @@ $('doc-open').onclick = () => openDoc(false);
 $('doc-print').onclick = () => openDoc(true);
 $('doc-download').onclick = async () => lexSaveHtml(await standaloneDoc(), docName());
 
-// ---- Output: MFOTL next to the editor, Lexdoc in its own section below ------
+// ---- Results ------------------------------------------------------------------
 let lastDocResult = null;
+const DOC_HINT = 'Run Lex to see its Lexdoc here: the program as a document, each declaration and rule next to its reading.';
 function showDoc() {
   const ok = lastDoc !== null;
   $('doc').hidden = !ok;
@@ -369,182 +646,134 @@ function showDoc() {
   if (lastDocResult && !lastDocResult.ok)
     // Lexdoc can fail where MFOTL works (Lex's Lexdoc does not handle every refinement).
     $('doc-empty').textContent = 'Lex could not build Lexdoc for this program: ' + lastDocResult.output.trim().replace(/^Uncaught exception:\s*/, '');
-  else if (!ok && lastResult) $('doc-empty').textContent = 'No Lexdoc: fix the errors above first.';
+  else if (!ok) $('doc-empty').textContent = lastResult ? 'No Lexdoc: fix the errors first.' : DOC_HINT;
 }
+function clearResult() {
+  lastResult = lastDocResult = lastDoc = null;
+  problems = [];
+  applyProblems();
+  renderOutput();
+  showDoc();
+  $('smt').hidden = $('lexlog').hidden = true;
+  $('status').className = 'status';
+}
+const idleStatus = () => { $('status').className = 'status'; status('Press Run to compile. This program is large, so it is not checked as you type.'); };
 
-function showResult(r, d) {
+function showResult(r, d, ms) {
   lastResult = r;
   lastDocResult = d;
-  document.body.classList.remove('running');
   // On a phone, a dot on Output and Lexdoc in the section bar until seen.
   for (const l of jumpLinks) if (!l.classList.contains('current') && l.dataset.for !== 'source-pane') l.classList.add('fresh');
   lastDoc = d && d.ok ? d.output : null;
   if (lastDoc !== null) renderDoc();
-  showWarnings(r, d);
-  $('run').disabled = false;
-  const n = r.smt.length;
+  problems = collectProblems(r, d);
+  applyProblems();
+  const n = r.smt.length, errs = problems.filter((p) => p.severity === 'error').length;
   $('status').className = 'status ' + (r.ok ? 'ok' : 'bad');
-  status(`${r.ok ? 'Done' : 'Errors'} in ${Math.round(performance.now() - runStart)} ms` +
+  status((r.ok ? 'Compiled' : errs === 1 ? '1 error' : `${errs || 'Some'} errors`) + ` in ${ms} ms` +
          (n ? `, ${n} Z3 ${n === 1 ? 'query' : 'queries'}` : '') + (r.passes > 1 ? `, ${r.passes} passes` : ''));
-  renderOutput(r);
+  renderOutput();
   showDoc();
   $('smt').hidden = n === 0;
   // What else Lex printed while compiling (its compiler's debug lines).
-  const debug = r.log.split('\n').filter((l) => l.trim() !== '' && !WARNING.test(l)).join('\n');
+  const debug = r.log.split('\n').filter((l) => l.trim() !== '' && !/^Warning\b/.test(l)).join('\n');
   $('lexlog').hidden = !debug;
   $('lexlog-text').textContent = debug;
-  $('smt-list').replaceChildren(...r.smt.map(([s, a], i) => {
-    const p = document.createElement('pre');
-    p.textContent = `; query ${i + 1}: Z3 answered ${a}` +
-      (a === 'unsat' ? ' (the implication holds)' : a === 'sat' ? ' (counterexample exists)' : '') + '\n' + s;
-    return p;
-  }));
+  $('smt-list').replaceChildren(...r.smt.map(([s, a], i) => el('pre', { textContent:
+    `; query ${i + 1}: Z3 answered ${a}` + (a === 'unsat' ? ' (the implication holds)' : a === 'sat' ? ' (counterexample exists)' : '') + '\n' + s })));
 }
 
-$('run').onclick = async () => {
-  if (typeof self.lexRun !== 'function') return;
-  syncFiles();
+// ---- Running: by hand, and as you type --------------------------------------
+// Programs without a refinement compile in a fraction of a second, so they are
+// checked after each pause in typing. A refinement asks Z3 (seconds, and Lex
+// holds the page meanwhile): only when Run is pressed.
+let autoCheck = true, checkTimer = null, running = false, again = null;
+function checkSoon(ms = 650) {
+  clearTimeout(checkTimer);
+  if (!autoCheck) {
+    if (lexLoaded && lastResult) { $('status').className = 'status stale'; status('Edited since the last run: press Run to compile again.'); }
+    return;
+  }
+  checkTimer = setTimeout(() => run({ auto: true }), ms);
+}
+async function run({ auto = false } = {}) {
+  clearTimeout(checkTimer);
+  if (!lexLoaded) return;
+  if (running) { again = { auto: auto && (again?.auto ?? true) }; return; }
+  running = true;
   $('run').disabled = true;
+  // A check as you type is quick: no dimming, only the status line.
+  if (!auto) document.body.classList.add('running');
   $('status').className = 'status running';
-  document.body.classList.add('running');
-  status('Running Lex…');
-  runStart = performance.now();
-  await showOutputPane();
+  status(auto ? 'Checking…' : 'Running Lex…');
+  const t = performance.now();
+  if (!auto) await showOutputPane();
   // Let the spinner paint before Lex takes over the page's thread.
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
   try {
-    const r = await runLex('mfotl', main, files);
+    const r = await runLex('mfotl');
     // Lexdoc from the same sources; Z3's answers are cached, so this is quick.
-    const d = r.ok ? await runLex('doc', main, files) : null;
-    showResult(r, d);
-  }
-  catch (e) {
+    const d = r.ok ? await runLex('doc') : null;
+    const ms = Math.round(performance.now() - t);
+    showResult(r, d, ms);
+    // Checking as you type stays on while it is quick and needs no Z3.
+    autoCheck = !heavy() && r.smt.length === 0 && ms < 2000;
+  } catch (e) {
     // Do not leave the previous program's output standing next to the error.
-    $('run').disabled = false;
-    document.body.classList.remove('running');
+    clearResult();
     $('status').className = 'status bad';
     status(String(e));
-    lastResult = null;
-    $('lexlog').hidden = true;
-    renderOutput({ ok: false, output: String(e), log: '', smt: [] });
+  } finally {
+    running = false;
+    $('run').disabled = false;
+    document.body.classList.remove('running');
+    if (again) { const a = again; again = null; run(a); }
   }
-};
-// Lex runs as JavaScript (js_of_ocaml). The WebAssembly build
-// (wasm_of_ocaml) is not offered on the page: the choice means nothing to a
-// visitor, and loading it crashes Safari's page process (iPad, 2026-11).
-// ?engine=wasm loads it, for testing.
-const wantWasm = new URLSearchParams(location.search).get('engine') === 'wasm';
+}
+$('run').onclick = () => run();
 
-// ---- Phones: the section bar ---------------------------------------------
-const phone = matchMedia('(max-width: 860px)');
-// The bar's Run mirrors the main one (enabled, disabled, running).
+// ---- Phones: the section tabs ------------------------------------------------
+// Source, Output and Lexdoc, one at a time, with the tabs on top and a round
+// Run button at the bottom.
 new MutationObserver(() => { $('run-mini').disabled = $('run').disabled; })
   .observe($('run'), { attributes: true, attributeFilter: ['disabled'] });
-$('run-mini').onclick = () => $('run').click();
-// Marks the section that fills most of the screen.
+$('run-mini').onclick = () => run();
 const jumpLinks = [...document.querySelectorAll('#jump a')];
-const inView = new Map();
-const sectionObserver = new IntersectionObserver((entries) => {
-  if (document.body.classList.contains('layout-tabbed') && phone.matches) return;
-  for (const e of entries) inView.set(e.target.id, e.isIntersecting ? e.intersectionRect.height : 0);
-  const [best, seen] = [...inView].sort((x, y) => y[1] - x[1])[0] || [];
-  for (const l of jumpLinks) l.classList.toggle('current', seen > 0 && l.dataset.for === best);
-  // A result not looked at yet keeps its dot until its section is in view.
-  for (const l of jumpLinks) if (l.classList.contains('current')) l.classList.remove('fresh');
-}, { threshold: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1] });
-for (const id of ['source-pane', 'output-pane', 'lexdoc']) sectionObserver.observe($(id));
-// On a phone the output is below the editor: bring it into view on Run, so
-// the progress shows, and wait for the scroll before Lex blocks the page.
-// Phone layouts, prototypes for now (?layout=…, links in the footer; the
-// classes are set by a script at the top of <body>, before the first paint):
-//   scroll  panes stacked, the section bar on top jumps between them
-//   tabs    one section at a time, bar at the bottom, panes as boxes
-//   flow    as tabs, but each tab scrolls with the page: no boxes in boxes
-//   top     as flow, tabs on top, Run as a round button at the bottom
-//   two     as flow, two tabs: Source and Result (files and Lexdoc as tabs)
-//   strip   as flow, no section tabs: one row with every file, in and out
-//   picker  as top, but a section's files are a menu instead of tabs
-//   stack   as top, no file tabs: a section's files one after another, each
-//           under its name (an editor per source file)
-//   chips   as top, a section's files as a small switch of fixed size
-const LAYOUTS = ['scroll', 'tabs', 'flow', 'top', 'two', 'strip', 'picker', 'stack', 'chips'];
-const layout = LAYOUTS.find((l) => document.body.classList.contains('layout-' + l)) || 'scroll';
-const tabbed = layout !== 'scroll';
-const flow = document.body.classList.contains('flow');
-for (const a of document.querySelectorAll('.proto a')) if (a.search === '?layout=' + layout) a.classList.add('here');
 const SECTIONS = ['source-pane', 'output-pane', 'lexdoc'];
-// What each tab shows. In "two", Result holds both (Lexdoc is a file tab).
-const VIEW = layout === 'two' ? { 'source-pane': ['source-pane'], 'output-pane': ['output-pane', 'lexdoc'] } : null;
 let currentView = 'source-pane';
-// Switching views never moves the bar on top: if it was stuck to the top of
-// the screen it stays there (and each view gets back its own scroll
-// position); otherwise the page scrolls so the bar keeps its place, also
-// when the title above it (shown with the source only) comes or goes.
+// Switching views never moves the tabs: if they were stuck to the top of the
+// screen they stay there (and each view gets back its own scroll position);
+// otherwise the page scrolls so they keep their place, also when the title
+// above them (shown with the source only) comes or goes.
 const viewScroll = {};
-const topBar = () => [$('jump'), $('strip')].find((b) => b && b.offsetParent && getComputedStyle(b).position === 'sticky');
-// Where the bar would sit, unstuck, in page coordinates.
 function barHome(bar) {
   let e = bar.previousElementSibling;
   while (e && !e.offsetHeight) e = e.previousElementSibling;
   return e ? e.getBoundingClientRect().bottom + scrollY : 0;
 }
 function setView(id) {
-  const bar = topBar(), y0 = scrollY, home0 = bar ? barHome(bar) : 0;
+  const bar = $('jump'), y0 = scrollY, home0 = barHome(bar);
   viewScroll[currentView] = y0;
   currentView = id;
-  const show = VIEW ? VIEW[id] : [id];
-  for (const s of SECTIONS) $(s).classList.toggle('off-view', !show.includes(s));
+  for (const s of SECTIONS) $(s).classList.toggle('off-view', s !== id);
   for (const l of jumpLinks) l.classList.toggle('current', l.dataset.for === id);
   for (const l of jumpLinks) if (l.dataset.for === id) l.classList.remove('fresh');
-  if (bar) {
-    const home = barHome(bar);
-    // Room to scroll the bar to the top even when this view is short.
-    document.body.style.minHeight = `${home + innerHeight}px`;
-    scrollTo(0, y0 >= home0 - 1 ? Math.max(home, viewScroll[id] ?? home) : y0 + home - home0);
-  } else scrollTo(0, 0);
+  if (!phone.matches) return;
+  const home = barHome(bar);
+  // Room to scroll the tabs to the top even when this view is short.
+  document.body.style.minHeight = `${home + innerHeight}px`;
+  scrollTo(0, y0 >= home0 - 1 ? Math.max(home, viewScroll[id] ?? home) : y0 + home - home0);
   requestAnimationFrame(fitDoc);
-  renderStrip();
 }
-// The strip: every file in one row; picking one shows its section.
-function renderStrip() {
-  if (!document.body.classList.contains('layout-strip')) return;
-  const btn = (label, active, cls, onclick) => {
-    const b = document.createElement('button');
-    b.textContent = label; b.className = (active ? 'active ' : '') + cls; b.onclick = onclick;
-    return b;
-  };
-  const items = Object.keys(files).filter((f) => !f.endsWith('.xml')).map((f) =>
-    btn(f.split('/').pop(), currentView === 'source-pane' && f === current, 'in', () => { setView('source-pane'); showTab(f); }));
-  items.push(Object.assign(document.createElement('span'), { className: 'sep' }));
-  const outs = outFiles.length ? outFiles.filter((x) => x.id !== 'lexdoc') : [{ id: null, name: 'output' }];
-  for (const x of outs) {
-    const b = btn(x.name, currentView === 'output-pane' && (x.id === outTab || !x.id), 'out', () => { setView('output-pane'); if (x.id) showOutTab(x.id); });
-    if (x === outs[0]) b.append(Object.assign(document.createElement('span'), { className: 'run-state' }));
-    items.push(b);
-  }
-  items.push(btn('Lexdoc', currentView === 'lexdoc', 'out', () => setView('lexdoc')));
-  $('strip').replaceChildren(...items);
-  $('strip').querySelector('.active')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-}
-// The picker: a menu of a section's files, in place of its tabs.
-function renderPicker(row, entries, active, onpick) {
-  if (!document.body.classList.contains('layout-picker')) return;
-  let sel = row.querySelector('.file-pick');
-  if (!sel) { sel = document.createElement('select'); sel.className = 'file-pick'; sel.setAttribute('aria-label', 'File'); row.prepend(sel); }
-  sel.replaceChildren(...entries.map(([v, label]) => new Option(label, v, false, v === active)));
-  sel.onchange = () => onpick(sel.value);
-}
-if (layout === 'two') document.querySelector('#jump a[data-for="output-pane"]').firstChild.textContent = 'Result';
-if (tabbed) setView('source-pane');
-for (const l of jumpLinks) l.addEventListener('click', (e) => {
-  if (phone.matches && tabbed) { e.preventDefault(); setView(l.dataset.for); }
-});
+setView('source-pane');
+for (const l of jumpLinks) l.addEventListener('click', (e) => { if (phone.matches) { e.preventDefault(); setView(l.dataset.for); } });
+phone.addEventListener('change', () => { if (!phone.matches) document.body.style.minHeight = ''; fitDoc(); });
 
-// In the flow layouts the Lexdoc frame takes the height of its document, so
-// the page scrolls rather than a box inside it.
+// On a phone the Lexdoc frame takes the height of its document, so the page
+// scrolls rather than a box inside it.
 function fitDoc() {
   const f = $('doc');
-  if (!(flow && phone.matches)) { f.style.height = ''; return; }
+  if (!phone.matches) { f.style.height = ''; return; }
   const d = f.contentDocument;
   if (d && d.documentElement) f.style.height = d.documentElement.scrollHeight + 'px';
 }
@@ -552,26 +781,27 @@ $('doc').addEventListener('load', () => {
   fitDoc();
   try { new ResizeObserver(fitDoc).observe($('doc').contentDocument.body); } catch {}
 });
-phone.addEventListener('change', fitDoc);
+// Run by hand on a phone: show the output, where the progress is.
+async function showOutputPane() { if (phone.matches) setView('output-pane'); }
 
-// On a phone the output is out of sight when Run is pressed: bring it into
-// view, so the progress shows, before Lex blocks the page.
-async function showOutputPane() {
-  if (!phone.matches) return;
-  if (tabbed) { setView('output-pane'); return; }
-  const pane = $('output-pane'), top = pane.getBoundingClientRect().top;
-  if (top >= 0 && top < innerHeight / 3) return;
-  pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  await new Promise((r) => { addEventListener('scrollend', r, { once: true }); setTimeout(r, 700); });
-}
-
-$('example').onchange = () => { current = null; setFiles(examples[$('example').value]); };
-
+// ---- Start ----------------------------------------------------------------------
 (async () => {
   const res = await fetch('examples.json', { cache: 'no-store' });
   if (!res.ok) throw new Error(`cannot load the examples (HTTP ${res.status})`);
   examples = await res.json();
-  $('example').replaceChildren(...Object.keys(examples).map((k) => new Option(k, k)));
-  setFiles(examples[Object.keys(examples)[0]]);
-  loadLex(wantWasm ? 'wasm' : 'js');
+  const shared = await readLink();
+  if (shared) {
+    work[SHARED] = shared;
+    work.sharedLink = { main: shared.main, changed: shared.changed, removed: shared.removed };
+  }
+  let open = shared ? SHARED : null;
+  try { open ||= localStorage.getItem('lex-playground-open'); } catch {}
+  if (!(open in examples) && open !== SHARED || (open === SHARED && !work[SHARED])) open = Object.keys(examples)[0];
+  openProgram(open);
+  if (shared) save();
+  await loadLex();
+  if (autoCheck) run({ auto: true }); else idleStatus();
 })().catch((e) => { status(`Could not start: ${e.message}. Reload the page.`); console.error(e); });
+addEventListener('pagehide', () => { try { localStorage.setItem('lex-playground-open', exampleKey); } catch {} });
+// For the browser tests.
+self.lexPlayground = { get editor() { return editor; }, get stackEditors() { return stackEditors; }, get files() { return files; } };

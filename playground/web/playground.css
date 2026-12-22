@@ -2,6 +2,9 @@
    come from theme.css, the site's own theme, so light/dark and the toggle
    work as on the rest of the site. */
 * { box-sizing: border-box; }
+:root { --lint-error: var(--accent); --lint-warning: #c98a00; }
+[data-theme="dark"] { --lint-warning: #e0b04a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lint-warning: #e0b04a; } }
 [hidden] { display: none !important; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
@@ -78,6 +81,35 @@ select:hover, select:focus-visible { border-color: var(--accent); outline: none;
 .tabs button:hover { color: var(--text); }
 .tabs button.active { color: var(--strong); border-bottom-color: var(--accent); }
 .tabs button .main { color: var(--faint); margin-left: .35em; }
+.tabs .tab { display: inline-flex; align-items: center; border-bottom: 2px solid transparent; }
+.tabs .tab.active { border-bottom-color: var(--accent); }
+.tabs .tab button:not(.icon-button) { border-bottom: 0; }
+.tabs .tab .icon-button { width: 1.5rem; height: 1.5rem; margin: 0 .3rem 0 -.5rem; }
+.tabs .add-file { align-self: center; width: 1.6rem; height: 1.6rem; margin-left: .2rem; flex: none; }
+.icon-button.labelled { width: auto; padding: 0 .7rem 0 .55rem; gap: .35rem; display: inline-flex; font: .78rem var(--sans); }
+.bar #reset { margin-left: .1rem; }
+.bar #share { margin-left: .1rem; }
+/* "Link copied", "Copied" */
+.icon-button[data-flash] { position: relative; }
+.icon-button[data-flash]::after {
+  content: attr(data-flash); position: absolute; top: calc(100% + .3rem); left: 50%; transform: translateX(-50%);
+  font: .72rem var(--sans); white-space: nowrap; padding: .15rem .45rem; border-radius: 4px;
+  background: var(--strong); color: var(--bg); pointer-events: none; z-index: 30;
+}
+/* The menu of a file: make main, rename, remove; and the name form. */
+.file-menu {
+  position: absolute; z-index: 40; min-width: 12rem; padding: .3rem; display: flex; flex-direction: column;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .18);
+}
+.file-menu .item { all: unset; cursor: pointer; padding: .45rem .7rem; border-radius: 5px; font-size: .85rem; color: var(--text); }
+.file-menu .item:hover, .file-menu .item:focus-visible { background: var(--panel); }
+.file-menu .item.danger { color: var(--accent); }
+.name-form { display: grid; grid-template-columns: 1fr auto; gap: .4rem; padding: .35rem; width: min(22rem, calc(100vw - 2rem)); }
+.name-form input { font: .85rem var(--mono); padding: .35rem .55rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); min-width: 0; }
+.name-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.name-form .button.primary { margin: 0; }
+.name-form .hint { grid-column: 1 / -1; margin: 0; font-size: .75rem; line-height: 1.4; color: var(--muted); }
+.name-form .hint.bad { color: var(--accent); }
 .source { flex: 1; min-height: 0; }
 .doc-tools { display: flex; align-items: center; gap: .15rem; padding: 0 .4rem; }
 .doc-tools select { font-size: .75rem; padding: .18rem 1.6rem .18rem .65rem; background-color: transparent; margin-right: .25rem; }
@@ -86,25 +118,36 @@ select:hover, select:focus-visible { border-color: var(--accent); outline: none;
 .icon-button svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
 .warnings {
-  list-style: none; margin: 0 0 .6rem; padding: .5rem .8rem .5rem 2rem; flex: none; position: relative;
+  margin: 0 0 .6rem; padding: .5rem .8rem .5rem 2rem; flex: none; position: relative;
   font-size: .8rem; line-height: 1.45; color: var(--text); max-height: 7rem; overflow: auto;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 8px;
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .warnings::before { content: "!"; position: absolute; left: .75rem; top: .45rem; font-weight: 600; color: var(--accent); }
-.warnings li + li { margin-top: .25rem; }
-pre#output, .trace, details, .tabs { overscroll-behavior: none; }
+.problems { list-style: none; margin: 0; padding: 0; font: .8rem/1.5 var(--sans); white-space: normal; }
+.problems li + li { margin-top: .35rem; }
+pre .problems li { padding-left: .9rem; position: relative; }
+pre .problems li::before { content: ""; position: absolute; left: 0; top: .5em; width: .45rem; height: .45rem; border-radius: 50%; background: var(--lint-error); }
+.problems .where {
+  font: .76rem var(--mono); color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: .2em;
+}
+.problems .where:hover { text-decoration-color: var(--accent); }
+pre#output, details, .tabs { overscroll-behavior: none; }
 /* The keyboard shortcut means nothing without a keyboard. */
 @media (hover: none) and (pointer: coarse) { .shortcut { display: none; } }
+/* The formula is laid out to the pane's width (formatMfotl); what is longer
+   still (a long string) scrolls sideways rather than wrapping. */
 pre#output {
   flex: 1; margin: 0; padding: .75rem 1rem; overflow: auto;
-  font: .8rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4;
+  font: .8rem/1.55 var(--mono); white-space: pre; tab-size: 4;
 }
 pre#output.error { color: var(--text); }
 pre#output .err { color: var(--accent); }
 pre#output .note { color: var(--tok-com); }
 iframe { flex: 1; border: 0; background: white; }
 .status { color: var(--muted); font-variant-numeric: tabular-nums; }
+.status.stale { color: var(--text); }
 .status.ok::before, .status.bad::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin-right: .45rem; vertical-align: .05rem; background: var(--tok-op); }
 .status.bad::before { background: var(--accent); }
 
@@ -113,18 +156,6 @@ details summary { cursor: pointer; color: var(--muted); }
 details summary:hover { color: var(--accent); }
 details pre { font: .72rem/1.5 var(--mono); background: var(--panel); border-radius: 6px; padding: .6rem .8rem; margin: .5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* The trace tab: Lex's compiler output, one block per defined predicate. */
-.trace { flex: 1; min-height: 0; overflow: auto; padding: .75rem 1rem 1rem; font-size: .8rem; }
-.trace-intro { margin: 0 0 .9rem; color: var(--muted); font-size: .8rem; line-height: 1.5; text-wrap: pretty; }
-.trace-def { padding: .6rem 0 .7rem; border-top: 1px solid var(--line); }
-.trace-def h3 { margin: 0 0 .4rem; font: 600 .8rem/1.45 var(--mono); color: var(--strong); overflow-wrap: anywhere; }
-.trace-def dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem .9rem; }
-.trace-def dt { color: var(--faint); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; padding-top: .1rem; }
-.trace-def dd { margin: 0; font: .76rem/1.5 var(--mono); overflow-wrap: anywhere; }
-.trace-def ol { margin: 0; padding-left: 1.3rem; }
-.trace-def ol li + li { margin-top: .15rem; }
-.trace-formula, .trace-def pre { font: .76rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
-@media (max-width: 520px) { .trace-def dl { grid-template-columns: minmax(0, 1fr); } .trace-def dd { margin-bottom: .3rem; } }
 .icon-button.done { color: var(--tok-op); }
 
 /* Code colours, as in the listings on the thesis pages. */
@@ -167,7 +198,7 @@ body.running .pane.output .frame::before {
   background: var(--accent); border-radius: 2px;
   animation: lex-slide 1.2s ease-in-out infinite;
 }
-body.running pre#output, body.running .trace { opacity: .45; transition: opacity .2s; }
+body.running pre#output, body.running .stack-pre { opacity: .45; transition: opacity .2s; }
 body.running #run { cursor: progress; }
 @keyframes lex-spin { to { transform: rotate(360deg); } }
 @keyframes lex-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
@@ -186,165 +217,80 @@ body.running .button.primary::before {
 
 /* ---- Phones: section bar ---- */
 .jump { display: none; }
+/* ---- Phones: one section at a time --------------------------------------
+   Tabs for Source, Output and Lexdoc stay on top; a round Run button at the
+   bottom. Nothing scrolls inside the page except sideways (long lines): the
+   panes run edge to edge and grow with their content, and each section
+   lists its files one after another under headers that stick below the
+   tabs (the "stack"), each foldable. */
+.jump, .stack { display: none; }
 @media (max-width: 860px) {
   .jump {
-    display: flex; align-items: center; gap: .25rem; position: sticky; top: 0; z-index: 10;
-    padding: .45rem 1rem; background: color-mix(in srgb, var(--bg) 88%, transparent);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; position: sticky; top: 0; z-index: 10;
+    padding: 0 .5rem; background: var(--bg); border-bottom: 1px solid var(--line);
   }
   .jump a {
-    position: relative; font: .78rem var(--mono); color: var(--muted); padding: .35rem .7rem; border-radius: 999px;
-    text-decoration: none; white-space: nowrap;
+    flex: 1; position: relative; text-align: center; font: .78rem var(--mono); color: var(--muted);
+    padding: .8rem .5rem .7rem; border-bottom: 2px solid transparent; text-decoration: none; white-space: nowrap;
   }
   .jump a:hover { text-decoration: none; color: var(--text); }
-  .jump a.current { color: var(--strong); background: var(--panel); }
-  .jump-state { position: absolute; top: .3rem; right: .25rem; width: .4rem; height: .4rem; border-radius: 50%; }
+  .jump a.current { color: var(--strong); border-bottom-color: var(--accent); }
+  .jump-state { position: absolute; top: .6rem; right: calc(50% - 2.6rem); width: .4rem; height: .4rem; border-radius: 50%; }
   .jump a.fresh .jump-state { background: var(--accent); }
   body.running .jump a[data-for="output-pane"] .jump-state {
-    top: .2rem; right: .1rem; width: .55rem; height: .55rem; background: none;
+    width: .55rem; height: .55rem; top: .55rem; background: none;
     border: 1.5px solid var(--line); border-top-color: var(--accent); animation: lex-spin .8s linear infinite;
   }
-  .jump .button.primary { margin-left: auto; padding: .3rem .85rem; font-size: .8rem; }
-  /* The editor's own Run stays; sections stop below the bar when jumped to. */
-  #source-pane, #output-pane, #lexdoc { scroll-margin-top: 3.4rem; }
-  .intro { padding-bottom: .25rem; }
-}
-/* On phones the section bar's Run is always in reach: one Run is enough. */
-@media (max-width: 860px) { .pane.editor #run { display: none; } }
-
-.site-footer .proto a.here { color: var(--accent); text-decoration-color: var(--accent); }
-@media (max-width: 860px) {
-  /* Tabs: one section at a time, the bar at the bottom. */
-  body.layout-tabbed .off-view { display: none !important; }
-  body.layout-tabbed .jump {
-    position: fixed; top: auto; bottom: 0; left: 0; right: 0;
-    border-bottom: 0; border-top: 1px solid var(--line);
-    padding-bottom: calc(.45rem + env(safe-area-inset-bottom));
-  }
-  body.layout-tabbed { padding-bottom: calc(3.4rem + env(safe-area-inset-bottom)); }
-  body.layout-tabbed .workbench { padding-top: .75rem; }
-  /* Lexdoc alone: the empty workbench would leave a gap above it. */
-  body.layout-tabbed .workbench:not(:has(> .pane:not(.off-view))) { display: none; }
-  body.layout-tabbed #output-pane .frame { height: calc(100dvh - 13rem); }
-  body.layout-tabbed .lexdoc-section { padding-top: 1rem; }
-  body.layout-tabbed .lexdoc-section .frame { height: calc(100dvh - 9rem); }
-  body.layout-tabbed:not(:has(#source-pane:not(.off-view))) .intro { display: none; }
-}
-
-@media (max-width: 860px) {
-  /* Flow (flow, top, two): no box scrolls inside the page. The panes run
-     edge to edge and grow with their content; only the editor scrolls
-     sideways for long lines. */
-  body.flow .workbench, body.flow .lexdoc-section { padding-left: 0; padding-right: 0; }
-  body.flow .pane > .bar, body.flow #warnings, body.flow details { margin-left: 1rem; margin-right: 1rem; }
-  body.flow .frame { border-radius: 0; overflow: visible; } /* visible, so sticky headers inside can stick */
-  body.flow .pane .frame, body.flow #output-pane .frame, body.flow .lexdoc-section .frame { height: auto !important; min-height: 0; flex: none; }
-  body.flow .source { flex: none; }
-  body.flow #source .cm-editor { height: auto !important; min-height: 50dvh; }
-  /* The editor only scrolls sideways here; a vertical swipe on it must move
-     the page, so no overscroll-behavior: none (that stops the hand-off). */
-  body.flow #source .cm-scroller { overflow-y: visible; overflow-x: auto; overscroll-behavior: auto; overscroll-behavior-x: none; touch-action: pan-x pan-y; }
-  body.flow pre#output, body.flow .trace, body.flow .tabs { overscroll-behavior: auto; }
-  body.flow pre#output, body.flow .trace { overflow: visible; flex: none; }
-  body.flow #output-pane .frame { min-height: 40dvh; }
-  body.flow #doc { flex: none; min-height: 60dvh; }
-  body.flow .workbench { gap: 0; }
-
-  /* Top: the tabs sit under the site bar; Run is a round button. */
-  body.toptabs .jump {
-    position: sticky; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line);
-    padding: 0 .5rem; gap: 0;
-    /* no backdrop filter: it would make the bar the box the fixed Run sits in */
-    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg);
-  }
-  body.toptabs, body.layout-strip { padding-bottom: 0; }
-  body.toptabs .jump a { flex: 1; text-align: center; border-radius: 0; padding: .8rem .5rem .7rem; border-bottom: 2px solid transparent; }
-  body.toptabs .jump a.current { background: none; border-bottom-color: var(--accent); }
-  body.toptabs .jump .jump-state { top: .6rem; right: calc(50% - 2.6rem); }
-  body.fab #run-mini {
-    position: fixed; right: 1.1rem; bottom: calc(1.1rem + env(safe-area-inset-bottom)); z-index: 12;
+  #run-mini {
+    position: fixed; right: 1.1rem; bottom: calc(1.1rem + env(safe-area-inset-bottom)); z-index: 12; margin: 0;
     width: 3.6rem; height: 3.6rem; border-radius: 50%; padding: 0; justify-content: center; font-size: 0;
     box-shadow: 0 6px 18px rgb(0 0 0 / .3);
   }
-  body.fab #run-mini .icon { width: 1.3rem; height: 1.3rem; margin: 0; }
-  body.fab.running #run-mini::before { width: 1.3rem; height: 1.3rem; margin: 0; }
-  body.fab .site-footer { padding-bottom: 5.5rem; }
+  #run-mini .icon { width: 1.3rem; height: 1.3rem; margin: 0; }
+  body.running #run-mini::before { width: 1.3rem; height: 1.3rem; margin: 0; }
+  .site-footer { padding-bottom: 5.5rem; }
+  .pane.editor #run, .shortcut { display: none; }
+  .intro { padding-bottom: .25rem; }
 
-  /* Two: Source and Result; Lexdoc is one of Result's file tabs. */
-  body.layout-two .jump a[data-for="lexdoc"] { display: none; }
-  body.layout-two:not([data-outtab="lexdoc"]) #lexdoc { display: none !important; }
-  body.layout-two[data-outtab="lexdoc"] #output-pane details { display: none; }
-  body.layout-two[data-outtab="lexdoc"] #output-pane .frame { min-height: 0; }
-  body.layout-two #lexdoc .pane-title { display: none; }
-  body.layout-two .lexdoc-section { padding-top: 0; }
-}
+  .off-view { display: none !important; }
+  .workbench { padding: .75rem 0 0; gap: 0; }
+  .workbench:not(:has(> .pane:not(.off-view))) { display: none; }
+  .lexdoc-section { padding: 1rem 0 0; }
+  body:not(:has(#source-pane:not(.off-view))) .intro { display: none; }
+  .pane > .bar, #warnings, details { margin-left: 1rem; margin-right: 1rem; }
+  .frame { border-radius: 0; overflow: visible; } /* visible, so the sticky headers can stick */
+  .pane .frame, #output-pane .frame, .lexdoc-section .frame { height: auto !important; min-height: 0; flex: none; }
+  #doc { flex: none; min-height: 60dvh; }
 
-.strip, .file-pick { display: none; }
-@media (max-width: 860px) {
-  /* Strip: no section tabs; one row of every file, sources then outputs. */
-  body.layout-strip .jump { position: static; padding: 0; border: 0; background: none; height: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  body.layout-strip .jump a { display: none; }
-  body.layout-strip .strip {
-    display: flex; align-items: stretch; gap: 0; position: sticky; top: 0; z-index: 10; overflow-x: auto;
-    background: var(--bg); border-bottom: 1px solid var(--line); padding: 0 .5rem; scrollbar-width: none;
-  }
-  body.layout-strip .strip::-webkit-scrollbar { display: none; }
-  .strip button {
-    position: relative; font: .76rem var(--mono); color: var(--muted); background: none; border: 0; white-space: nowrap;
-    border-bottom: 2px solid transparent; padding: .85rem .75rem .7rem; cursor: pointer;
-  }
-  .strip button.active { color: var(--strong); border-bottom-color: var(--accent); }
-  .strip button.out { color: var(--faint); }
-  .strip button.out.active { color: var(--strong); }
-  .strip .sep { flex: none; width: 1px; margin: .7rem .35rem; background: var(--line); }
-  .strip .run-state { display: inline-block; width: .5rem; height: .5rem; margin-left: .35rem; border-radius: 50%; vertical-align: .05rem; }
-  body.running .strip .run-state { border: 1.5px solid var(--line); border-top-color: var(--accent); animation: lex-spin .8s linear infinite; }
-  body.layout-strip #tabs, body.layout-strip #out-tabs, body.layout-strip #lexdoc .tabs { display: none; }
-  body.layout-strip .tabs-row { justify-content: flex-end; min-height: 2.2rem; }
-
-  /* Picker: section tabs on top; inside a section, files are a menu. */
-  body.layout-picker #tabs, body.layout-picker #out-tabs { display: none; }
-  body.layout-picker .file-pick {
-    display: block; margin: .35rem auto .35rem .6rem; font: .76rem var(--mono); padding: .25rem 1.7rem .25rem .7rem;
-  }
-}
-
-.stack[hidden] { display: none; }
-@media (max-width: 860px) {
-  /* Stack: no file tabs. Each section lists its files one after another,
-     each under a header that sticks below the section tabs. */
-  body.layout-stack #tabs, body.layout-stack #out-tabs, body.layout-stack #source,
-  body.layout-stack pre#output, body.layout-stack #trace, body.layout-stack #out-tools { display: none !important; }
-  body.layout-stack .stack { display: block !important; }
-  body.layout-stack .tabs-row { justify-content: flex-end; }
-  body.layout-stack #output-pane .tabs-row { display: none; }
+  #tabs, #out-tabs, #source, pre#output, #out-tools { display: none !important; }
+  .stack { display: block !important; }
+  .tabs-row { justify-content: flex-end; }
+  #output-pane .tabs-row { display: none; }
   .stack-file + .stack-file { border-top: 1px solid var(--line); }
   .stack-head {
     position: sticky; top: 2.85rem; z-index: 5; display: flex; align-items: center; gap: .2rem; margin: 0;
     padding: .55rem .5rem .55rem .7rem; font: 600 .76rem var(--mono); color: var(--strong);
     background: color-mix(in srgb, var(--panel) 92%, var(--text) 8%); border-bottom: 1px solid var(--line);
   }
-  .stack-head > span:first-child { margin-right: auto; }
   .stack-head .fold { all: unset; cursor: pointer; display: flex; align-items: center; gap: .35rem; margin-right: auto; min-height: 2rem; -webkit-tap-highlight-color: transparent; }
-  .stack-head .fold:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; border-radius: 4px; }
+  .stack-head .fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
   .stack-head .fold svg { width: .9rem; height: .9rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--faint); transform: rotate(90deg); transition: transform .15s; }
   .stack-file.folded .fold svg { transform: none; }
   .stack-file.folded > :not(.stack-head) { display: none; }
-  .stack-head .main { color: var(--faint); font-weight: 400; margin-left: .4em; margin-right: auto; }
-  .stack-ed .cm-editor { height: auto !important; }
-  .stack-ed .cm-scroller { overflow-y: visible; overflow-x: auto; overscroll-behavior: auto; overscroll-behavior-x: none; }
-  .stack-pre { margin: 0; padding: .75rem 1rem; font: .8rem/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .stack .trace { overflow: visible; }
-
-  /* Chips: a section's files as a small segmented switch of fixed size. */
-  body.layout-chips #tabs, body.layout-chips #out-tabs {
-    flex: 0 1 auto; margin: .4rem auto .4rem .6rem; padding: 2px; gap: 2px; border-radius: 999px;
-    background: color-mix(in srgb, var(--text) 7%, transparent);
-  }
-  body.layout-chips #tabs button, body.layout-chips #out-tabs button {
-    border: 0; border-radius: 999px; padding: .28rem .7rem; font-size: .72rem; max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis;
-  }
-  body.layout-chips #tabs button.active, body.layout-chips #out-tabs button.active { background: var(--bg); color: var(--strong); box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
-  body.layout-chips #tabs button .main { display: none; }
-  body.layout-chips .tabs-row { border-bottom: 1px solid var(--line); align-items: center; }
+  .stack-head .main { color: var(--faint); font-weight: 400; margin-left: .1em; }
+  .stack-ed .cm-editor { height: auto !important; min-height: 30dvh; }
+  /* The editor only scrolls sideways; a vertical swipe on it moves the page
+     (so no overscroll-behavior: none, which stops the hand-off). */
+  .stack-ed .cm-scroller { overflow-y: visible; overflow-x: auto; overscroll-behavior: auto; overscroll-behavior-x: none; touch-action: pan-x pan-y; }
+  .stack-pre { margin: 0; padding: .75rem 1rem; font: .8rem/1.55 var(--mono); white-space: pre; overflow-x: auto; overscroll-behavior-x: none; }
+  .stack-pre.error { white-space: normal; }
+  .stack-add { padding: .75rem 1rem; border-top: 1px solid var(--line); }
+  .stack-add .button { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; }
+  .stack-add svg { width: .9rem; height: .9rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .pane.editor .bar { flex-wrap: nowrap; gap: .25rem; }
+  .pane.editor .bar .field { flex: 1; min-width: 0; }
+  .pane.editor .bar .field > span { display: none; }
+  .pane.editor .bar select { flex: 1; min-width: 0; width: 100%; }
+  .icon-button.labelled span { display: none; }
+  .icon-button.labelled { width: 1.9rem; padding: 0; }
 }

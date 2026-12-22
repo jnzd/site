@@ -28,7 +28,7 @@ try {
     const t = Date.now();
     await page.evaluate(() => document.getElementById('run').click());
     try {
-      await page.waitForFunction(() => /^(Done|Errors)/.test(document.getElementById('status').textContent), null, { timeout: 120000 });
+      await page.waitForFunction(() => /^(Compiled|\d+ errors?|Some errors)/.test(document.getElementById('status').textContent) && !document.getElementById('run').disabled, null, { timeout: 120000 });
     } catch (e) {
       console.log(`=== ${ex}: no result; status is "${await page.textContent('#status')}"`);
       failed++;
@@ -38,7 +38,7 @@ try {
     const out = await page.textContent('#output');
     const answers = await page.$$eval('#smt-list pre', (ps) => ps.map((p) => p.textContent.split('\n')[0]));
     console.log(`\n=== ${ex}: ${status} (wall ${Date.now() - t} ms)\n${out.slice(0, 300)}\n...\n${out.slice(-1500)}\n${answers.join('\n')}`);
-    if (!status.startsWith('Done')) failed++;
+    if (!status.startsWith('Compiled')) failed++;
     if (/^(g = |\{p = |Signature:)/m.test(out)) { console.log('  FAIL: the .mfotl tab shows more than the formula'); failed++; }
     const tabs = await page.$$eval('#out-tabs button', (bs) => bs.map((b) => b.textContent));
     if (tabs.length !== 2 || !tabs[0].endsWith('.sig') || !tabs[1].endsWith('.mfotl')) { console.log('  FAIL: output tabs are', tabs); failed++; }

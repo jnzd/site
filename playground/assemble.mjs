@@ -45,7 +45,11 @@ writeFileSync(path.join(dist, 'lexdoc-assets.json'), JSON.stringify({
   'assets/lexdoc.css': read('assets/lexdoc.css'),
   'assets/lexdoc.js': read('assets/lexdoc.js'),
 }));
+// The playground's own small examples (examples/) come first, then Lex's.
+const own = (f) => readFileSync(path.join(here, 'examples', f), 'utf8');
 writeFileSync(path.join(dist, 'examples.json'), JSON.stringify({
+  'Start here: a toy consent law': { main: 'consent.lex', files: { 'consent.lex': own('consent.lex') } },
+  'A photo app that refines it (.rex)': { main: 'photo_app.rex', files: { 'photo_app.rex': own('photo_app.rex'), 'consent.lex': own('consent.lex') } },
   'Tutorial (GDPR excerpt)': { main: 'tutorial.lex', files: { 'tutorial.lex': read('example/tutorial/tutorial.lex') } },
   'MiniTwit refines the GDPR (uses Z3)': { main: 'gdpr/minitwit_gdpr.rex', files: {
     'gdpr/minitwit_gdpr.rex': read('evaluation/01_formalization/minitwit_gdpr.rex'),

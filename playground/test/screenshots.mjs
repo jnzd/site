@@ -19,17 +19,19 @@ async function open(opts) {
 async function run(page, example, mode = 'mfotl') {
   await page.selectOption('#example', example);
   await page.evaluate(() => document.getElementById('run').click());
-  await page.waitForFunction(() => /^(Done|Errors)/.test(document.getElementById('status').textContent), null, { timeout: 120000 });
+  await page.waitForFunction(() => /^(Compiled|\d+ errors?)/.test(document.getElementById('status').textContent) && !document.getElementById('run').disabled, null, { timeout: 120000 });
   if (mode === 'doc') await page.locator('#lexdoc').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
 }
 const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
 
+const view = (page, id) => page.evaluate((id) => document.querySelector(`#jump a[data-for="${id}"]`).click(), id);
+
 let page = await open(desktop);
-await run(page, 'Tutorial (GDPR excerpt)');
-await page.screenshot({ path: `${out}/1-tutorial-mfotl.png` });
+await run(page, 'Start here: a toy consent law');
+await page.screenshot({ path: `${out}/1-start-mfotl.png` });
 await run(page, 'Tutorial (GDPR excerpt)', 'doc');
-await page.waitForTimeout(1500); // Lexdoc loads Bootstrap from a CDN
+await page.waitForTimeout(1500);
 await page.screenshot({ path: `${out}/2-tutorial-lexdoc.png` });
 for (const style of ['statute', 'lexdoc']) {
   await page.selectOption('#docstyle', style);
@@ -38,18 +40,25 @@ for (const style of ['statute', 'lexdoc']) {
 }
 await page.selectOption('#docstyle', 'site');
 await run(page, 'MiniTwit refines the GDPR (uses Z3)');
-await page.evaluate(() => { document.getElementById('smt').open = true; });
+await page.evaluate(() => { document.getElementById('smt').open = true; scrollTo(0, 0); });
 await page.screenshot({ path: `${out}/3-minitwit-refinement-z3.png` });
 await page.close();
 
 page = await open({ ...desktop, colorScheme: 'dark' });
-await run(page, 'MiniTwit refines the GDPR (uses Z3)');
-await page.screenshot({ path: `${out}/4-minitwit-dark.png` });
+await run(page, 'A photo app that refines it (.rex)');
+await page.screenshot({ path: `${out}/4-photo-app-dark.png` });
 await page.close();
 
-page = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-await run(page, 'Tutorial (GDPR excerpt)');
-await page.screenshot({ path: `${out}/5-phone.png`, fullPage: true });
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+page = await open(phone);
+await run(page, 'Start here: a toy consent law');
+await view(page, 'source-pane');
+await page.screenshot({ path: `${out}/5-phone-source.png` });
+await view(page, 'output-pane');
+await page.screenshot({ path: `${out}/6-phone-output.png` });
+await view(page, 'lexdoc');
+await page.waitForTimeout(1200);
+await page.screenshot({ path: `${out}/7-phone-lexdoc.png` });
 await browser.close();
 server.kill();
 console.log('screenshots in', out);

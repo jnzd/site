@@ -1,5 +1,5 @@
 // The poster on the landing page. Every cell holds at most one event: a marketing email
-// (m), another email (t), consent given (g) or withdrawn (w). Rows are people,
+// (m), another email (t), an opt-in (g) or opt-out (w). Rows are people,
 // columns are days. The rule chosen on the page judges each email from the
 // events in its row; nothing about the verdicts is drawn by hand.
 (() => {
@@ -7,19 +7,18 @@
   const poster = $('.poster'), cv = poster.querySelector('canvas'), ctx = cv.getContext('2d');
   const plot = $('.plot'), bar = $('.bar'), readout = $('.readout'), tally = $('.tally'), when = $('.when'), reset = $('.reset');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const WINDOW = 10, MAXR = 60, MAXC = 72;
+  const WINDOW = 10, WEEK = 7, MAXR = 60, MAXC = 72;
 
   /* ---- The log ---- */
   let seed = 11;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const log = new Map(), added = new Set(), adult = [];
+  const log = new Map(), added = new Set();
   const id = (r, c) => r * MAXC + c;
   const put = (r, c, k) => { const e = { r, c, k }; log.set(id(r, c), e); return e; };
   {
     // The shop mails many people on the same few days, hence the vertical bands.
     const campaign = Array.from({ length: MAXC }, () => (rnd() < 0.36 ? 0.55 + rnd() * 0.35 : 0.08));
     for (let r = 0; r < MAXR; r++) {
-      adult[r] = rnd() > 0.22;
       const habit = rnd();
       let on = false, next = habit < 0.24 ? Infinity : Math.floor(rnd() * 12);
       for (let c = 0; c < MAXC; c++) {
@@ -34,17 +33,17 @@
   }
 
   /* ---- The rules ---- */
-  // (NOT withdraws) SINCE[0,w) gives, for one person at one day: the latest of
+  // (NOT opts_out) SINCE[0,w) opts_in, for one person at one day: the latest of
   // the two events decides, and it has to be recent enough.
-  function consent(row, day, w) {
+  function optedIn(row, day, w) {
     let last = null;
     for (const e of row) if (e.c <= day && (e.k === 'g' || e.k === 'w')) last = e;
-    if (!last) return { ok: false, why: 'no consent yet' };
-    if (last.k === 'w') return { ok: false, why: `consent withdrawn on day ${last.c + 1}` };
-    if (day - last.c >= w) return { ok: false, why: `consent from day ${last.c + 1} is too old` };
-    return { ok: true, why: `consent given on day ${last.c + 1}` };
+    if (!last) return { ok: false, why: 'no opt-in yet' };
+    if (last.k === 'w') return { ok: false, why: `opted out on day ${last.c + 1}` };
+    if (day - last.c >= w) return { ok: false, why: `the opt-in from day ${last.c + 1} is too old` };
+    return { ok: true, why: `opted in on day ${last.c + 1}` };
   }
-  // The part of the past the new policy can still depend on: consent events
+  // The part of the past the new policy can still depend on: opt-ins and opt-outs
   // whose age on the first new day is within the window.
   const needed = (e, at) => e.c < at && e.c > at - WINDOW && (e.k === 'g' || e.k === 'w');
 
@@ -60,16 +59,20 @@
       const kept = rule === 3 ? row.filter((e) => e.c >= at || needed(e, at)) : row;
       if (rule === 3) { past += row.filter((e) => e.c < at).length; fragment.push(...row.filter((e) => needed(e, at))); }
       const holds = (c) => {
-        const fresh = rule === 3 && c >= at, v = consent(fresh ? kept : row, c, fresh ? WINDOW : Infinity);
-        if (rule === 2 && !adult[r]) return { ok: false, why: v.ok ? 'under 18, despite consent' : `under 18, and ${v.why}` };
-        return v;
+        const fresh = rule === 3 && c >= at;
+        return optedIn(fresh ? kept : row, c, fresh ? WINDOW : Infinity);
       };
       if (rule) for (let c = 0, s = -1; c <= C; c++) {
         const ok = c < C && holds(c).ok, cut = rule === 3 && c === at;
         if (s >= 0 && (!ok || cut)) { spans.push([r, s, c - 1, rule === 3 && s < at]); s = -1; }
         if (ok && s < 0) s = c;
       }
-      for (const e of row) if (e.k === 'm') verdict.set(e, rule ? holds(e.c) : { ok: true, why: 'there is no rule' });
+      let sent = -Infinity; // the last marketing email this person received
+      for (const e of row) if (e.k === 'm') {
+        let v = rule ? holds(e.c) : { ok: true, why: 'there is no rule' };
+        if (rule === 2 && v.ok) { if (e.c - sent < WEEK) v = { ok: false, why: `the last one went out on day ${sent + 1}` }; else sent = e.c; }
+        verdict.set(e, v);
+      }
     });
     fragment.sort((a, b) => a.c - b.c || a.r - b.r);
   }
@@ -151,11 +154,10 @@
     // the empty grid
     ctx.fillStyle = css(col.faint, col.faint, 0);
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (!log.has(id(r, c))) ctx.fillRect(cx(c) - 0.75, cy(r) - 0.75, 1.5, 1.5);
-    // where consent holds, a line runs along the row
+    // where the opt-in holds, a line runs along the row
     ctx.fillStyle = css(col.strong, col.bg, 0.35);
     for (const [r, a, b, old] of spans) { ctx.globalAlpha = lineA * (old ? 0.25 : 1); ctx.fillRect(cx(a), cy(r) - 0.5, cx(b) - cx(a) + P / 2, 1); }
     ctx.globalAlpha = 1;
-    if (rule === 2) { ctx.fillStyle = css(col.accent, col.accent, 0); for (let r = 0; r < R; r++) if (!adult[r]) ctx.fillRect(X - 1, Y + r * P + 1, Math.max(4, P * 0.26), P - 2); }
     // the place a stopped email left
     ctx.lineWidth = 1; ctx.strokeStyle = css(col.accent, col.bg, 0.3);
     if (rule && rule !== 3) for (const [e, v] of verdict) if (!v.ok) { ctx.beginPath(); ctx.arc(cx(e.c), cy(e.r), P * 0.17, 0, 7); ctx.stroke(); }
@@ -172,7 +174,7 @@
   }
 
   /* ---- Words ---- */
-  const names = { m: 'marketing email', t: 'ticket email', g: 'gives consent', w: 'withdraws consent' };
+  const names = { m: 'marketing email', t: 'ticket email', g: 'opts in', w: 'opts out' };
   function describe({ r, c }) {
     const e = log.get(id(r, c)), who = `Day ${c + 1}, person ${r + 1}: `;
     if (!e) return who + 'nothing yet.';

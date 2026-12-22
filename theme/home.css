@@ -57,6 +57,7 @@
 .g-g::before, .g-w::before, .g-g::after { content: ""; position: absolute; left: 0; top: 5px; width: 12px; height: 2px; background: currentColor; }
 .g-g::after { transform: rotate(90deg); }
 
+.caption { text-wrap: balance; margin: .5rem var(--m) 0 !important; font-size: .9rem; line-height: 1.35; font-weight: 600; color: var(--strong); }
 .plot:focus-visible { outline-offset: -3px; }
 .plot { height: min(62vw, 26rem); margin-top: .3rem; touch-action: pan-y; cursor: crosshair; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .under { position: relative; }
@@ -65,8 +66,8 @@
 .key span { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .key i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
 .k-line { width: 18px !important; height: 2px !important; border-radius: 0 !important; background: var(--strong); }
+.k-sent { width: 11px !important; height: 11px !important; background: var(--strong); }
 .k-stop { border: 1.5px solid var(--red); } .k-bad { background: var(--red); }
-.k-edge { width: 4px !important; height: 13px !important; border-radius: 0 !important; background: var(--red); }
 .k-dot { width: 5px !important; height: 5px !important; background: var(--muted); }
 .poster[data-rule="0"] .key span:not([data-in*="0"]), .poster[data-rule="1"] .key span:not([data-in*="1"]),
 .poster[data-rule="2"] .key span:not([data-in*="2"]), .poster[data-rule="3"] .key span:not([data-in*="3"]) { display: none; }
@@ -86,7 +87,7 @@
 }
 
 /* Without JavaScript the poster is the name, the introduction and the works. */
-html:not(.js) :is(.side, .plot, .under, .count, .bar, .poster > canvas, .work-rule) { display: none; }
+html:not(.js) :is(.side, .caption, .plot, .under, .count, .bar, .poster > canvas, .work-rule) { display: none; }
 
 /* The rule-change slider sits under the field, its thumb on the line. */
 [data-rule="3"] .when { display: block; position: absolute; left: calc(var(--m) * -1 + 2 * var(--p) - 22px); width: calc(100% + 2 * var(--m) - 3 * var(--p) + 44px); top: -4px; height: 44px; margin: 0; appearance: none; background: none; touch-action: pan-y; cursor: ew-resize; }
@@ -114,7 +115,8 @@ html:not(.js) :is(.side, .plot, .under, .count, .bar, .poster > canvas, .work-ru
   .say { font-size: clamp(1.4rem, 1.6vw, 2.3rem); }
   .mean { font-size: clamp(.9rem, 1vw, 1.35rem); }
   .brush { justify-content: flex-start; column-gap: 1.4rem; margin-top: auto !important; }
-  .plot { grid-area: 3 / 2; margin: 0; height: auto; }
+  .caption { grid-area: 3 / 2; align-self: start; margin: 0 !important; font-size: clamp(.9rem, 1vw, 1.35rem); }
+  .plot { grid-area: 3 / 2; margin: 2.2em 0 0; height: auto; font-size: clamp(.9rem, 1vw, 1.35rem); }
   .under { grid-area: 4 / 2; margin: 0 var(--m) 0 0 !important; }
   .note { min-height: 44px; }
   .count { grid-area: 4 / 1; align-self: end; }

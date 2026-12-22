@@ -40,6 +40,19 @@ jobs:
           key: render-${{ github.sha }}
           restore-keys: render-
       - run: npm run build
+      # The Lex playground is built by its own workflow (lex-playground.yml),
+      # which publishes it as a release; without one, the site goes out
+      # without the playground.
+      - name: Add the Lex playground
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download lex-playground -p lex-playground.tar.gz -O /tmp/lex-playground.tar.gz 2>/dev/null; then
+            mkdir -p dist/lex/playground && tar -xzf /tmp/lex-playground.tar.gz -C dist/lex/playground
+            du -sh dist/lex/playground
+          else
+            echo "No lex-playground release yet: deploying without the playground."
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

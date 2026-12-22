@@ -53,7 +53,7 @@
     --tok-kw: #b0206f;
     --tok-op: #1c7a2e;
     --tok-str: #7a2bb8;
-    --tok-com: #77746c;
+    --tok-com: #6d6a62;
     --tok-fn: #1f4fd0;
     --fig-blue: #1f4fd0;
     --fig-purple: #8a1fb0;
@@ -72,7 +72,7 @@
   --tok-kw: #b0206f;
   --tok-op: #1c7a2e;
   --tok-str: #7a2bb8;
-  --tok-com: #77746c;
+  --tok-com: #6d6a62;
   --tok-fn: #1f4fd0;
   --fig-blue: #1f4fd0;
   --fig-purple: #8a1fb0;
@@ -93,6 +93,14 @@ body {
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 strong { color: var(--strong); font-weight: 600; }
+/* In running text a link needs more than its colour to stand out. */
+body.thesis .post a { text-decoration: underline 1px color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
+body.thesis .post a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(h2, h3, h4):focus { outline: none; }
+/* Shown only when reached with the Tab key. */
+.skip { position: fixed; top: 0.5rem; left: 1rem; max-width: calc(100vw - 2rem); z-index: 30; padding: 0.5rem 1rem; border-radius: 6px; background: var(--strong); color: var(--bg); font-weight: 600; font-size: 0.9rem; }
+.skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
 
 /* ---- Hero ---- */
 .hero {
@@ -140,14 +148,18 @@ strong { color: var(--strong); font-weight: 600; }
 .button .icon { width: 1.05em; height: 1.05em; margin-right: 0.45em; vertical-align: -0.17em; flex: none; }
 .button.primary { background: var(--strong); border-color: var(--strong); color: var(--bg); }
 .button.primary:hover { background: var(--accent); border-color: var(--accent); }
-.hero-visual { margin-top: 2.5rem; width: min(100%, 34rem); }
+.hero-visual { margin-top: 2.5rem; width: min(100%, 34rem); position: relative; }
+.motion-toggle { position: absolute; top: calc(100% + 0.25rem); right: 0; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.motion-toggle svg { width: 0.75rem; height: 0.75rem; }
+.motion-toggle:hover { color: var(--accent); border-color: var(--accent); }
+body.presenting .motion-toggle { display: none; }
 .scroll-hint {
   position: absolute;
   bottom: 1.75rem;
   font: 0.7rem var(--mono);
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 /* ---- Article column ---- */
@@ -175,7 +187,7 @@ strong { color: var(--strong); font-weight: 600; }
   right: calc(100% + 1.25rem);
   bottom: 0.2em;
   font: 400 0.75rem var(--mono);
-  color: var(--faint);
+  color: var(--muted);
   white-space: nowrap;
 }
 @media (max-width: 56rem) {
@@ -186,7 +198,8 @@ strong { color: var(--strong); font-weight: 600; }
   }
 }
 
-.post ul { list-style: none; padding-left: 1.3rem; }
+/* (An empty string, not none: with none, Safari's screen reader no longer calls it a list.) */
+.post ul { list-style: ""; padding-left: 1.3rem; }
 .post ul > li { position: relative; margin-bottom: 0.5rem; }
 .post ul > li::before {
   content: "";
@@ -243,12 +256,14 @@ pre {
 .tok-id { color: var(--tok-fn); }
 pre.listing { font-size: 0.78rem; line-height: 1.55; background: var(--panel); border: 0; padding: 1rem 1rem 1rem 0; width: 100%; }
 pre.listing .line { counter-increment: line; }
-pre.listing .line::before { content: counter(line); display: inline-block; width: 2.6rem; padding-right: 1rem; text-align: right; color: var(--faint); user-select: none; }
+pre.listing .line::before { content: counter(line); content: counter(line) / ""; display: inline-block; width: 2.6rem; padding-right: 1rem; text-align: right; color: var(--faint); user-select: none; }
 figure.algorithm { background: var(--panel); border-radius: 6px; padding: 1rem 1.2rem; }
 figure.algorithm figcaption { margin: 0 0 0.8rem; }
+/* The accent alone is a little too light on the grey panel. */
+figure.algorithm a { color: color-mix(in srgb, var(--accent) 88%, var(--strong)); }
 ol.algorithm-lines { margin: 0; padding-left: 1.8rem; font-size: 0.88rem; overflow-x: auto; }
 ol.algorithm-lines > li { margin: 0 0 0.3rem; padding-left: 0.4rem; }
-ol.algorithm-lines > li::marker { font: 0.72rem var(--mono); color: var(--faint); }
+ol.algorithm-lines > li::marker { font: 0.72rem var(--mono); color: var(--muted); }
 svg.diagram { font-family: var(--sans); color: var(--text); overflow: visible; }
 svg.diagram .mono { font-family: var(--mono); }
 
@@ -309,6 +324,8 @@ figure.table figcaption { margin: 0 auto 0.9rem; }
 [data-more="right"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent); }
 [data-more="left"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 3.5rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 3.5rem), transparent); }
 [data-more="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 3.5rem, #000 calc(100% - 3.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 3.5rem, #000 calc(100% - 3.5rem), transparent); }
+/* The faded edge would also fade the focus ring, which is drawn inside instead. */
+[data-more]:focus-visible { -webkit-mask-image: none; mask-image: none; outline-offset: -2px; }
 .figure-body > .table-scroll.prose { width: 100%; }
 /* A display formula fills the column (KaTeX centres it), so its own width
    cannot come out a pixel too narrow and scroll for nothing. */
@@ -327,6 +344,7 @@ th {
   white-space: nowrap;
 }
 td { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.figure-body thead td { border-bottom: 1px solid var(--faint); }
 .missing { color: #e5484d; font: 0.8rem var(--mono); }
 
 /* ---- Citations, footnotes, references ---- */
@@ -336,6 +354,7 @@ td { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); vertical-ali
 .footnotes { font-size: 0.85rem; color: var(--muted); margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 a.ref { font-variant-numeric: tabular-nums; }
 .footnotes p { margin: 0; }
+body.thesis .post .footnote-back { display: inline-block; padding: 0 0.5rem; text-decoration: none; }
 .references { font-size: 0.9rem; color: var(--muted); padding-left: 2.2rem; overflow-wrap: anywhere; }
 .link-original { font-size: 0.9em; font-style: italic; color: var(--muted); }
 .references .ref-original { display: block; margin-top: 0.2rem; font-size: 0.8rem; font-style: italic; }
@@ -356,7 +375,7 @@ a.ref { font-variant-numeric: tabular-nums; }
   transition: opacity 0.3s;
   z-index: 10;
 }
-.rail.visible { opacity: 1; }
+.rail.visible, .rail:focus-within { opacity: 1; }
 .rail::before {
   /* filled part of the line; site.js sets --p (0..1) on the rail only, and
      the fill scales on the compositor, so scrolling stays smooth */
@@ -477,8 +496,37 @@ a.ref { font-variant-numeric: tabular-nums; }
 }
 
 @media print {
-  .rail, .progress, .scroll-hint, .actions, .hero-visual { display: none; }
+  /* Always the light colours: browsers leave out the dark background. */
+  :root:root:root {
+    --bg: #fafafa;
+    --text: #141414;
+    --strong: #000000;
+    --muted: #6b6b6b;
+    --faint: #b3b3b3;
+    --line: #e4e4e4;
+    --accent: #d4380d;
+    --tok-kw: #b0206f;
+    --tok-op: #1c7a2e;
+    --tok-str: #7a2bb8;
+    --tok-com: #6d6a62;
+    --tok-fn: #1f4fd0;
+    --fig-blue: #1f4fd0;
+    --fig-purple: #8a1fb0;
+    --panel: #f1f1f1;
+    color-scheme: light;
+  }
+  .site-nav, .skip, .rail, .progress, .scroll-hint, .actions, .hero-visual { display: none !important; }
   .hero { min-height: 0; }
+  .figure-body td img { filter: none !important; }
+  h2, h3, h4, figcaption { break-after: avoid; break-inside: avoid; }
+  figure, .thm { break-inside: avoid; }
+  /* Nothing scrolls on paper: long code lines wrap and no edge fades out. */
+  pre { white-space: pre-wrap; }
+  [data-more] { -webkit-mask-image: none; mask-image: none; }
+  /* Drawings that wait to be scrolled into view print finished. */
+  .refinement-tree.animate .tw:not(.gone) { stroke-dashoffset: 0; }
+  .eri-fig.animate .band { transform: none; }
+  .eri-fig.animate .ev.keep { opacity: 1; }
 }
 
 /* ---- Web-only illustrations (site.config.json: heroVisual, inserts) ---- */
@@ -672,6 +720,7 @@ body.presenting .present-bar:hover { opacity: 1; }
 /* ---- PDF reader (pdf/*.html): the PDF's pages as images ---- */
 .reader-bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.8rem 1.5rem; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .reader-bar .title { font-weight: 600; color: var(--strong); margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reader-bar h1 { display: inline; margin: 0; font: inherit; }
 .reader-bar .archive { margin-left: 0.75rem; font: 400 0.72rem var(--mono); color: var(--muted); text-decoration: none; }
 .reader-bar .archive:hover { color: var(--accent); }
 .reader-bar .count { font: 0.75rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -685,7 +734,7 @@ body.presenting .present-bar:hover { opacity: 1; }
 main.pages figure.sheet { margin: 0; outline: none; }
 .pages .sheet { width: min(100%, var(--page-w, 52rem)); scroll-margin-top: 4rem; }
 .pages img { display: block; width: 100%; height: auto; aspect-ratio: var(--ratio); background: #fff; border-radius: 3px; box-shadow: 0 0 0 1px var(--line), 0 8px 30px rgba(0, 0, 0, 0.18); }
-.pages .page-no { font: 0.7rem var(--mono); color: var(--faint); margin-top: 0.5rem; text-align: center; }
+.pages .page-no { font: 0.7rem var(--mono); color: var(--muted); margin-top: 0.5rem; text-align: center; }
 /* Slides: one row that scrolls sideways, the current slide centred and its
    neighbours dimmed at the sides. */
 body.reader:has(.pages.slides) { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
@@ -799,6 +848,23 @@ body.scrolled .site-nav { background: color-mix(in srgb, var(--bg) 86%, transpar
 #hero-lex.still .hl { opacity: 1; }
 .pipeline-diagram rect.end { stroke: var(--accent); }
 
+/* Contents menu of a thesis: a popover under the header. */
+.contents-button { display: inline-flex; align-items: center; gap: 0.4rem; font: 0.72rem var(--mono); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; }
+.contents-button:hover { color: var(--accent); border-color: var(--accent); }
+.contents-button .icon { width: 0.9rem; height: 0.9rem; }
+@media (max-width: 23rem) { .contents-button span { display: none; } }
+.contents { position: fixed; inset: 3.5rem auto auto 1rem; margin: 0; width: min(27rem, calc(100vw - 2rem)); max-height: calc(100vh - 4.5rem); max-height: calc(100dvh - 4.5rem); overflow-y: auto; overscroll-behavior: contain; padding: 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25); font-size: 0.9rem; line-height: 1.35; }
+.contents ul { list-style: ""; margin: 0; padding: 0; }
+.contents a { display: grid; grid-template-columns: 2.6rem 1fr; padding: 0.4rem 0.6rem; border-radius: 6px; color: var(--muted); }
+.contents > ul > li > a { color: var(--strong); font-weight: 600; }
+.contents a:hover { background: var(--panel); color: var(--text); text-decoration: none; }
+.contents a:focus-visible { outline-offset: -2px; }
+.contents a[aria-current] { background: var(--panel); color: var(--accent); }
+.contents .num { font: 0.72rem/1.65 var(--mono); }
+.contents .num:empty { display: none; }
+.contents .num:empty + span { grid-column: 1 / -1; }
+@supports not selector(:popover-open) { .contents, .contents-button { display: none; } }
+
 /* Theme toggle (site.js): system, light, dark. */
 .theme-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; font: 0.72rem var(--mono); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; }
 .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
@@ -831,7 +897,7 @@ body.reader.full .pages.slides { scroll-snap-type: none; }
 body.reader.full .pages.slides .sheet.cur { animation: sheet-in 0.12s ease-out; }
 @keyframes sheet-in { from { opacity: 0.4; } }
 @media (prefers-reduced-motion: reduce) { body.reader.full .pages.slides .sheet.cur { animation: none; } }
-body.nav-hidden .site-nav:not(:focus-within) { transform: translateY(-100%); }
+body.nav-hidden:not(:has(.contents:popover-open)) .site-nav:not(:focus-within) { transform: translateY(-100%); }
 /* Present mode: the stage has the screen's shape (set by talk.js), and a slide
    that still overflows is laid out larger and scaled down whole (--fit). */
 body.presenting .slide.current, body.presenting .hero.current {

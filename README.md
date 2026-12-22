@@ -57,7 +57,8 @@ the bibliography, the macro files KaTeX should know (`macroFiles`), and the
 output `path`. Optional parts: `theorems` (how the thesis declares them, which
 decides the numbering), `textMacros`, `katexMacros`, `meta` (title-page facts
 LaTeX does not expose), `tikzFigures` and `imageReplacements` (SVG redrawings
-in `figures/`), `imageClasses`, `inserts` (web-only HTML placed `after` or
+in `figures/`), `imageClasses`, `imageAlts` (a description of each image for screen readers,
+empty for a decorative one), `inserts` (web-only HTML placed `after` or
 `before` an element id), `bibliographyOrder`, `referenceLinks`, `heroVisual`,
 `scripts`, `public` (files served next to the page), `home` (year, kind, short
 name and text on the home page; talks can have one too) and `talks`.

@@ -40,12 +40,17 @@ try {
     console.log(`\n=== ${ex}: ${status} (wall ${Date.now() - t} ms)\n${out.slice(0, 300)}\n...\n${out.slice(-1500)}\n${answers.join('\n')}`);
     if (!status.startsWith('Compiled')) failed++;
     if (/^(g = |\{p = |Signature:)/m.test(out)) { console.log('  FAIL: the .mfotl tab shows more than the formula'); failed++; }
-    const tabs = await page.$$eval('#out-tabs button', (bs) => bs.map((b) => b.textContent));
+    let tabs = await page.$$eval('#out-tabs button', (bs) => bs.map((b) => b.textContent));
+    // A case adds its evaluation (lex -mode case) before the two files.
+    const isCase = tabs[0] === 'Case evaluation';
+    if (isCase && !/Claims|Derived facts/.test(out)) { console.log('  FAIL: the case evaluation is missing'); failed++; }
+    const k = isCase ? 1 : 0;
+    tabs = tabs.slice(k);
     if (tabs.length !== 2 || !tabs[0].endsWith('.sig') || !tabs[1].endsWith('.mfotl')) { console.log('  FAIL: output tabs are', tabs); failed++; }
-    await page.click('#out-tabs button:nth-child(1)');
+    await page.click(`#out-tabs button:nth-child(${k + 1})`);
     if (/LET|Formula/.test(await page.textContent('#output'))) { console.log('  FAIL: the .sig tab shows the formula'); failed++; }
     console.log('  debug output:', (await page.textContent('#lexlog-text')).split('\n').length, 'lines');
-    await page.click('#out-tabs button:nth-child(2)');
+    await page.click(`#out-tabs button:nth-child(${k + 2})`);
     await page.screenshot({ path: `screenshot-${examples.indexOf(ex)}.png` });
   }
 } finally {

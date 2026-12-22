@@ -44,6 +44,14 @@ await page.evaluate(() => { document.getElementById('smt').open = true; scrollTo
 await page.screenshot({ path: `${out}/3-minitwit-refinement-z3.png` });
 await page.close();
 
+page = await open(desktop);
+await run(page, 'Court: can an appeal go to the Federal Supreme Court? (a case)');
+await page.screenshot({ path: `${out}/8-case-evaluation.png` });
+await page.click('#ref-open');
+await page.waitForTimeout(400);
+await page.screenshot({ path: `${out}/9-reference.png` });
+await page.close();
+
 page = await open({ ...desktop, colorScheme: 'dark' });
 await run(page, 'A newsletter app that refines it (.rex)');
 await page.screenshot({ path: `${out}/4-newsletter-app-dark.png` });
@@ -59,6 +67,9 @@ await page.screenshot({ path: `${out}/6-phone-output.png` });
 await view(page, 'lexdoc');
 await page.waitForTimeout(1200);
 await page.screenshot({ path: `${out}/7-phone-lexdoc.png` });
+await page.click('#ref-open');
+await page.waitForTimeout(400);
+await page.screenshot({ path: `${out}/10-phone-reference.png` });
 await browser.close();
 server.kill();
 console.log('screenshots in', out);

@@ -79,7 +79,7 @@ function openProgram(key) {
   if (autoCheck) checkSoon(0);
   else if (lexLoaded) idleStatus();
 }
-$('example').onchange = () => { save(); openProgram($('example').value); };
+$('example').onchange = () => { const key = $('example').value; save(); openProgram(key); };
 $('reset').onclick = () => {
   if (exampleKey === SHARED) work[SHARED] = { ...work.sharedLink };
   else delete work[exampleKey];

@@ -28,7 +28,7 @@ const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }
 const view = (page, id) => page.evaluate((id) => document.querySelector(`#jump a[data-for="${id}"]`).click(), id);
 
 let page = await open(desktop);
-await run(page, 'Start here: a toy consent law');
+await run(page, 'Start here: a toy privacy law');
 await page.screenshot({ path: `${out}/1-start-mfotl.png` });
 await run(page, 'Tutorial (GDPR excerpt)', 'doc');
 await page.waitForTimeout(1500);
@@ -45,13 +45,13 @@ await page.screenshot({ path: `${out}/3-minitwit-refinement-z3.png` });
 await page.close();
 
 page = await open({ ...desktop, colorScheme: 'dark' });
-await run(page, 'A photo app that refines it (.rex)');
-await page.screenshot({ path: `${out}/4-photo-app-dark.png` });
+await run(page, 'A newsletter app that refines it (.rex)');
+await page.screenshot({ path: `${out}/4-newsletter-app-dark.png` });
 await page.close();
 
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 page = await open(phone);
-await run(page, 'Start here: a toy consent law');
+await run(page, 'Start here: a toy privacy law');
 await view(page, 'source-pane');
 await page.screenshot({ path: `${out}/5-phone-source.png` });
 await view(page, 'output-pane');

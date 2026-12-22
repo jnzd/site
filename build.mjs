@@ -62,7 +62,7 @@ function renderThesis(entry) {
     referenceUpdates: entry.referenceUpdates || {},
     linkUpdates: entry.linkUpdates || {},
     inserts: (entry.inserts || []).map((x) => ({ after: x.after, before: x.before, html: fs.readFileSync(from(x.file), 'utf8') })),
-    imageReplacements: entry.imageReplacements || {}, imageClasses: entry.imageClasses || {}, sortCitations: !!entry.sortCitations,
+    imageReplacements: entry.imageReplacements || {}, imageClasses: entry.imageClasses || {}, imageAlts: entry.imageAlts || {}, sortCitations: !!entry.sortCitations,
   });
   fs.rmSync(bib, { force: true });
   for (const w of warnings) console.warn(`warning (${entry.path}):`, w);
@@ -87,7 +87,8 @@ function renderThesis(entry) {
   const page = fillTemplate({
     lang: 'en', title: meta.title, subtitle: entry.subtitle || '', description: entry.subtitle || meta.title,
     author: meta.author, institution: [meta.department, entry.institution].filter(Boolean).join(', '), date: meta.date,
-    byline, people, actions, rail: renderRail(toc),
+    byline, people, actions, rail: renderRail(toc, true), railAttrs: 'aria-hidden="true"',
+    siteHeader: siteHeader(rootOf(entry.path), contentsButton) + '\n' + renderContents(toc),
     heroVisual: entry.heroVisual ? fs.readFileSync(from(entry.heroVisual), 'utf8') : '', content: html,
     root: rootOf(entry.path), scripts: (entry.scripts || []).map((s) => `<script src="${esc(s)}" defer></script>`).join('\n'),
     bodyClass: 'thesis',
@@ -103,8 +104,8 @@ function renderThesis(entry) {
 }
 
 // The shared header names the site and links home; every page gets it.
-function siteHeader(rootHref) {
-  return `<nav class="site-nav" aria-label="Site"><a class="site-name" href="${esc(rootHref || './')}">${esc(site.name)}</a></nav>`;
+function siteHeader(rootHref, extra = '') {
+  return `<nav class="site-nav" aria-label="Site"><a class="site-name" href="${esc(rootHref || './')}">${esc(site.name)}</a>${extra}</nav>`;
 }
 
 function fillTemplate(fill) {
@@ -114,11 +115,28 @@ function fillTemplate(fill) {
     .replace(/\{\{\{(\w+)\}\}\}|\{\{(\w+)\}\}/g, (_, raw, text) => (raw ? fill[raw] ?? '' : esc(fill[text] ?? '')));
 }
 
+// The contents menu of a thesis: a popover, so Esc and a click outside close it
+// without any script. site.js marks the current section and closes it on a click.
+const contentsButton = `<button type="button" class="contents-button" popovertarget="contents" aria-label="Contents">${icon('list')}<span>Contents</span></button>`;
+function renderContents(toc) {
+  let html = '', depth = 0;
+  for (const s of toc) {
+    const level = Math.min(s.level || 1, depth + 1);
+    if (level > depth) html += '<ul>';
+    else html += '</li>' + '</ul></li>'.repeat(depth - level);
+    depth = level;
+    html += `<li><a href="#${esc(s.id)}"><span class="num">${esc(s.num || '')}</span> <span>${esc(s.text)}</span></a>`;
+  }
+  return `<nav class="contents" id="contents" popover aria-label="Contents">${html}${'</li></ul>'.repeat(depth)}</nav>`;
+}
+
 // Every chapter, section and subsection gets a tick (long, medium, short);
 // site.js positions them and adds the hover labels and the current trail.
-function renderRail(toc) {
+// On thesis pages it is for the mouse only: the contents menu lists the same
+// links, and passing them all twice would be tedious with a keyboard.
+function renderRail(toc, mouseOnly = false) {
   return toc.map((s) =>
-    `<a class="l${s.level || 1}" href="#${esc(s.id)}" data-target="${esc(s.id)}" data-num="${esc(s.num || '')}"><span class="tick"></span><span class="name">${s.num ? s.num + ' ' : ''}${esc(s.text)}</span></a>`).join('')
+    `<a class="l${s.level || 1}" href="#${esc(s.id)}" data-target="${esc(s.id)}" data-num="${esc(s.num || '')}"${mouseOnly ? ' tabindex="-1"' : ''}><span class="tick"></span><span class="name">${s.num ? s.num + ' ' : ''}${esc(s.text)}</span></a>`).join('')
     + '<div class="rail-zone" aria-hidden="true"></div><div class="rail-trail" aria-hidden="true"><span class="c"></span><span class="s"></span></div>';
 }
 
@@ -146,7 +164,7 @@ function renderTalkPage(talk, entry, thesis) {
   return fillTemplate({
     lang: 'en', title: talk.title, subtitle: talk.subtitle || '', description: talk.subtitle || talk.title,
     author: thesis.meta.author, institution: entry.institution, date: talk.date,
-    byline, people: '', actions, rail: renderRail(toc),
+    byline, people: '', actions, rail: renderRail(toc), railAttrs: 'aria-label="Sections"',
     heroVisual: talk.heroVisual ? fs.readFileSync(at('entries', talk.heroVisual), 'utf8') : '', content: html,
     root: r, bodyClass: 'talk',
     scripts: [`${r}talk.js`, ...(talk.scripts || [])].map((s) => `<script src="${esc(s)}" defer></script>`).join('\n'),

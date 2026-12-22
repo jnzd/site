@@ -31,6 +31,7 @@
   "institution": "ETH Zurich",
   "pdf": "pdf/",
   "thesisPdf": "entries/monpoly-logging/thesis.pdf",
+  "errata": "errata.html",
   "imageAlts": {
     "diagrams/wrapper-monpoly-total.png": "Line chart of total processing time against trace length, up to about 65,000 time points. All three lines grow linearly: the wrapper to about 6.8 seconds, MonPoly given every time point separately to about 0.7 seconds, and MonPoly given the whole trace to about 0.2 seconds.",
     "diagrams/wrapper-monpoly-per-time-point.png": "Line chart of processing time per time point against trace length, both axes logarithmic. The wrapper falls from about 4 milliseconds to 0.1 milliseconds and levels off. MonPoly given every time point separately stays near 0.01 milliseconds. MonPoly given the whole trace starts highest, at about 5 milliseconds, drops below the wrapper at around 10 time points and ends lowest, at about 0.004 milliseconds.",

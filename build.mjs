@@ -82,6 +82,7 @@ function renderThesis(entry) {
     entry.code && `<a class="button" href="${esc(entry.code)}" title="Source code">${icon('code')}Source</a>`,
     // Every talk, by its short name, in the order entry.json lists them.
     ...(entry.talks || []).map((t) => `<a class="button" href="${esc(rel(entry.path, t.path))}" title="Talk: ${esc(t.title)}">${icon('talk')}${esc(t.short || t.title)}</a>`),
+    entry.errata && `<a class="button" href="errata/" title="Known mistakes in the submitted text, with corrections">${icon('list')}Errata</a>`,
   ].filter(Boolean).join('');
 
   const page = fillTemplate({
@@ -171,6 +172,25 @@ function renderTalkPage(talk, entry, thesis) {
   });
 }
 
+// The known mistakes of a thesis (entry.errata, a fragment written like a talk:
+// $math$ and data-thesis links work) become dist/<entry.path>/errata/index.html.
+function renderErrataPage(entry, thesis) {
+  const from = entry.path + '/errata';
+  const { html, toc, warnings } = renderTalk(fs.readFileSync(path.join(entry.dir, entry.errata), 'utf8'), {
+    macros: thesis.macros, thesisToc: thesis.toc, thesisRefs: thesis.refs,
+    thesisIds: thesis.ids, thesisLabels: thesis.labels, figuresDir: path.join(entry.dir, 'figures'), thesisHref: '../',
+  });
+  for (const w of warnings) console.warn(`warning (${from}):`, w);
+  return fillTemplate({
+    lang: 'en', title: 'Errata', subtitle: thesis.meta.title, description: `Known mistakes in “${thesis.meta.title}”, with corrections`,
+    author: thesis.meta.author, institution: entry.institution, date: thesis.meta.date,
+    byline: `<span class="author">${esc(thesis.meta.author)}</span><span>${esc([thesis.meta.thesistype, entry.institution].filter(Boolean).join(', '))}</span>`,
+    actions: `<a class="button primary" href="../">${icon('book')}Read the thesis</a>`
+      + (entry.pdf ? `<a class="button" href="../${esc(entry.pdf)}">${icon('pdf')}Read the PDF</a>` : ''),
+    rail: renderRail(toc), railAttrs: 'aria-label="Sections"', content: html, root: rootOf(from), bodyClass: 'thesis errata',
+  });
+}
+
 function copyFonts(pkg, files, dest) {
   fs.mkdirSync(dest, { recursive: true });
   for (const f of files) fs.copyFileSync(at('node_modules', pkg, f), path.join(dest, path.basename(f)));
@@ -217,6 +237,7 @@ async function build() {
     for (const d of entry.public || []) fs.cpSync(path.join(entry.dir, d), path.join(out, d), { recursive: true });
     const thesis = renderThesis(entry);
     write(entry.path, thesis.page);
+    if (entry.errata) write(entry.path + '/errata', renderErrataPage(entry, thesis));
     cards.push({ entry, title: thesis.meta.title });
     for (const talk of entry.talks || []) {
       write(talk.path, renderTalkPage(talk, entry, thesis));

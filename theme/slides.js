@@ -42,7 +42,8 @@
     sheets[cur].classList.add('cur');
     n.textContent = cur + 1;
     if (prev) { prev.disabled = cur === 0; next.disabled = cur === sheets.length - 1; }
-    history.replaceState(null, '', '#p' + (cur + 1));
+    // (Not on arrival: an address with a # makes the first Tab press do nothing.)
+    if (cur || location.hash) history.replaceState(null, '', '#p' + (cur + 1));
   }
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
   (wide ? box : window).addEventListener('scroll', queue, { passive: true });

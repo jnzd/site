@@ -19,6 +19,7 @@
 </head>
 <body class="{{bodyClass}}">
 
+<a class="skip" href="#content">Skip to the text</a>
 <div class="progress" aria-hidden="true"><span></span></div>
 {{{siteHeader}}}
 
@@ -33,7 +34,7 @@
   <a class="scroll-hint" href="#content">Scroll</a>
 </header>
 
-<nav class="rail" aria-label="Sections">{{{rail}}}</nav>
+<nav class="rail" {{{railAttrs}}}>{{{rail}}}</nav>
 
 <main>
   <article class="post" id="content">

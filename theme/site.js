@@ -21,7 +21,8 @@
 
   function layout() {
     start = post.getBoundingClientRect().top + window.scrollY;
-    span = Math.max(1, post.offsetHeight - window.innerHeight * 0.5);
+    // (Not offsetHeight: it leaves out the zoom that wide screens put on <main>.)
+    span = Math.max(1, post.getBoundingClientRect().height - window.innerHeight * 0.5);
     tops = sections.map((s) => s.getBoundingClientRect().top + window.scrollY);
     pos = tops.map((t) => Math.min(1, Math.max(0, (t - start) / span)));
     links.forEach((a, i) => { a.style.top = (pos[i] * 100) + '%'; });
@@ -143,6 +144,8 @@
   window.addEventListener('resize', layout);
   window.addEventListener('load', layout);
   if (document.fonts) document.fonts.ready.then(layout);
+  // Images that load late and slides that change size move the headings too.
+  if ('ResizeObserver' in window) new ResizeObserver(layout).observe(post);
   layout();
 })();
 
@@ -337,7 +340,10 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const A = a.getBBox(), B = b.getBBox();
       const ha = el('rect', { x: A.x - 3, y: A.y - 1, width: A.width + 6, height: A.height + 2, rx: 3, class: 'hl' }, back);
       const hb = el('rect', { x: B.x - 3, y: B.y - 1, width: B.width + 6, height: B.height + 2, rx: 3, class: 'hl' }, back);
-      const x1 = A.x + A.width + 4, y1 = A.y + A.height / 2, x2 = B.x - 4, y2 = B.y + B.height / 2;
+      // From the end of the line of text, not of the phrase: a link through the
+      // words after it would look like they are struck out.
+      const T = a.parentNode.getBBox();
+      const x1 = T.x + T.width + 5, y1 = A.y + A.height / 2, x2 = B.x - 4, y2 = B.y + B.height / 2;
       const m = (x1 + x2) / 2;
       const p = el('path', { d: `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`, class: 'link' }, links);
       const len = p.getTotalLength();

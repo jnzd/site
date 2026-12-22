@@ -94,10 +94,13 @@ a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 strong { color: var(--strong); font-weight: 600; }
 /* In running text a link needs more than its colour to stand out. */
-body.thesis .post a { text-decoration: underline 1px color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
-body.thesis .post a:hover { text-decoration-color: currentColor; }
+/* (Every page with an article: theses and talks.) */
+.post a { text-decoration: underline 1px color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
+.post a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-:is(h2, h3, h4):focus { outline: none; }
+:is(h1, h2, h3, h4):focus { outline: none; }
+/* For screen readers only. */
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Shown only when reached with the Tab key. */
 .skip { position: fixed; top: 0.5rem; left: 1rem; max-width: calc(100vw - 2rem); z-index: 30; padding: 0.5rem 1rem; border-radius: 6px; background: var(--strong); color: var(--bg); font-weight: 600; font-size: 0.9rem; }
 .skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
@@ -354,7 +357,7 @@ td { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); vertical-ali
 .footnotes { font-size: 0.85rem; color: var(--muted); margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 a.ref { font-variant-numeric: tabular-nums; }
 .footnotes p { margin: 0; }
-body.thesis .post .footnote-back { display: inline-block; padding: 0 0.5rem; text-decoration: none; }
+.post .footnote-back { display: inline-block; padding: 0 0.5rem; text-decoration: none; }
 .references { font-size: 0.9rem; color: var(--muted); padding-left: 2.2rem; overflow-wrap: anywhere; }
 .link-original { font-size: 0.9em; font-style: italic; color: var(--muted); }
 .references .ref-original { display: block; margin-top: 0.2rem; font-size: 0.8rem; font-style: italic; }
@@ -520,6 +523,11 @@ body.thesis .post .footnote-back { display: inline-block; padding: 0 0.5rem; tex
   .figure-body td img { filter: none !important; }
   h2, h3, h4, figcaption { break-after: avoid; break-inside: avoid; }
   figure, .thm { break-inside: avoid; }
+  /* The cards of a talk stay whole and take only the height they need. */
+  .slide-frame { break-inside: avoid; }
+  .slide-frame:has(.part) { break-after: avoid; }
+  body.deck .slide { min-height: 0 !important; box-shadow: none !important; }
+  .present-here { display: none; }
   /* Nothing scrolls on paper: long code lines wrap and no edge fades out. */
   pre { white-space: pre-wrap; }
   [data-more] { -webkit-mask-image: none; mask-image: none; }
@@ -612,7 +620,18 @@ var { font-style: normal; font-family: var(--mono); font-size: 0.88em; color: va
 .derivations { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 1rem 3rem; margin: 2rem 0; }
 .post .derivations > figure { margin: 0; }
 .derivations figcaption { margin: 0.25rem auto 0; text-align: center; }
-table.ruled.operators td:nth-child(odd) { color: var(--muted); }
+/* The label of a row looks like its other cells. */
+th[scope="row"] { padding: 0.05rem 0.9rem; border-bottom: 0; font: inherit; line-height: 1.55; letter-spacing: normal; text-transform: none; white-space: inherit; vertical-align: top; color: inherit; }
+tr.rule-before th[scope="row"] { border-top: 1px solid var(--line); }
+tr:first-child th[scope="row"], tr.rule-before th[scope="row"] { padding-top: 0.45rem; }
+tr:last-child th[scope="row"], tr:has(+ tr.rule-before) th[scope="row"] { padding-bottom: 0.45rem; }
+table.ruled.operators th { color: var(--muted); }
+/* On a phone a diagram would shrink until its text is unreadable: it keeps
+   nearly its full size and scrolls sideways instead. */
+@media (max-width: 44rem) {
+  .talk .figure-body:has(> svg) { overflow-x: auto; }
+  .talk .figure-body > svg, .talk .eri-fig .figure-body > svg { max-width: none; zoom: 0.9; }
+}
 table.ruled.patterns td:first-child { white-space: nowrap; }
 
 /* A statute with its phrases marked by the kind of rule they become. */
@@ -640,7 +659,7 @@ table.ruled.patterns td:first-child { white-space: nowrap; }
    scaled to the window. */
 .present-bar { display: none; }
 body.presenting { overflow: hidden; }
-body.presenting .rail, body.presenting .progress, body.presenting .site-footer, body.presenting .site-nav,
+body.presenting .skip, body.presenting .rail, body.presenting .progress, body.presenting .site-footer, body.presenting .site-nav,
 body.presenting .scroll-hint, body.presenting .hero .actions, body.presenting .present-fab { display: none !important; }
 body.presenting .hero:not(.current), body.presenting .slide-frame:not(:has(.current)) { display: none; }
 body.presenting .slide-frame:has(.current) { margin: 0; }
@@ -686,11 +705,12 @@ body.presenting .slide.current [data-more] { -webkit-mask-image: none; mask-imag
 body.loading .slide-frame { content-visibility: auto; contain-intrinsic-size: auto 600px; }
 .slide-box { position: relative; }
 .slide-notes { display: flex; gap: 1rem; align-items: baseline; margin-top: 0.75rem; }
-.slide-no { font: 0.72rem var(--mono); color: var(--faint); flex: none; }
+.slide-no { font: 0.72rem var(--mono); color: var(--muted); flex: none; }
 .post .slide-notes .notes { margin: 0; font-size: 0.9rem; color: var(--muted); }
 body:not(.deck) .slide-notes .slide-no { display: none; }
 .present-here { position: absolute; top: 0.6rem; right: 0.6rem; z-index: 1; font: 0.72rem var(--mono); color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; opacity: 0; transition: opacity 0.2s; }
 .slide-box:hover .present-here, .present-here:focus-visible { opacity: 1; }
+@media (hover: none) { .present-here { opacity: 1; } }
 .present-here:hover { color: var(--accent); border-color: var(--accent); }
 body:not(.deck) .present-here { display: none; }
 body.deck .slide-frame { width: calc(960px * var(--deck-z, 1)); position: relative; left: 50%; transform: translateX(-50%); margin: 2.5rem 0; }
@@ -701,16 +721,17 @@ body.deck .talk-intro { text-align: center; }
 body.deck .rail-trail { display: none; }
 /* A Present button that stays in view once the title is scrolled away: it
    glides from the title's Present button into the top-left corner (talk.js). */
-.present-fab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.45rem; font: 600 0.85rem var(--sans); color: var(--bg); background: var(--strong); border: 0; border-radius: 999px; padding: 0.38rem 0.95rem; cursor: pointer; opacity: 0; pointer-events: none; }
+.present-fab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.45rem; font: 600 0.85rem var(--sans); color: var(--bg); background: var(--strong); border: 0; border-radius: 999px; padding: 0.38rem 0.95rem; cursor: pointer; opacity: 0; visibility: hidden; transition: visibility 0s 0.15s; }
 .present-fab .icon { width: 0.95em; height: 0.95em; }
-.present-fab.show { opacity: 1; pointer-events: auto; }
+.present-fab.show { opacity: 1; visibility: visible; transition: none; }
 .present-fab:hover { background: var(--accent); }
 body.presenting .present-bar {
   display: flex; align-items: center; gap: 0.75rem; position: fixed; right: 1rem; bottom: 1rem; z-index: 20;
-  font: 0.75rem var(--mono); color: var(--muted); opacity: 0.35; transition: opacity 0.2s;
+  font: 0.75rem var(--mono); color: var(--muted); opacity: 0.75; transition: opacity 0.2s;
 }
-body.presenting .present-bar:hover { opacity: 1; }
-.present-bar button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.2rem 0.6rem; cursor: pointer; }
+body.presenting .present-bar:is(:hover, :focus-within) { opacity: 1; }
+.present-bar button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 999px; min-width: 1.75rem; min-height: 1.75rem; padding: 0.2rem 0.6rem; cursor: pointer; }
+.present-bar button[aria-disabled="true"] { opacity: 0.4; }
 .present-bar button:hover { color: var(--accent); border-color: var(--accent); }
 
 /* ---- Bachelor's thesis additions ---- */
@@ -753,9 +774,14 @@ body.reader:has(.pages.slides) { height: 100vh; height: 100dvh; display: flex; f
 .deck-nav [data-go="-1"] { left: 1rem; }
 .deck-nav [data-go="1"] { right: 1rem; }
 .deck-nav button:disabled { opacity: 0.25; cursor: default; }
-@media (max-width: 40rem) { .deck-nav { display: none; } .pages.slides { --slide-w: 88vw; gap: 0.75rem; } }
+/* Tabbing to the row of slides outlines the current one. */
+.pages.slides:focus-visible .sheet.cur img { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* No room beside the slide on a phone: the buttons go below it. */
+@media (max-width: 40rem) { .deck-nav button { top: auto; bottom: max(1.5rem, env(safe-area-inset-bottom)); } .deck-nav [data-go="-1"] { left: calc(50% - 3.1rem); } .deck-nav [data-go="1"] { right: calc(50% - 3.1rem); } .pages.slides { --slide-w: 88vw; gap: 0.75rem; } }
 /* Highlights carried over from the slides (red and blue in the Beamer deck). */
 .katex .acc, pre .acc, code .acc { color: var(--accent); }
+/* (A little stronger on the grey panel, as in the algorithms.) */
+pre.listing .acc { color: color-mix(in srgb, var(--accent) 88%, var(--strong)); }
 .katex .blu { color: var(--tok-fn); }
 
 /* ---- Web-only illustrations of the bachelor's pages (art.js) ---- */
@@ -848,7 +874,7 @@ body.scrolled .site-nav { background: color-mix(in srgb, var(--bg) 86%, transpar
 #hero-lex.still .hl { opacity: 1; }
 .pipeline-diagram rect.end { stroke: var(--accent); }
 
-/* Contents menu of a thesis: a popover under the header. */
+/* Contents menu of a thesis or talk: a popover under the header. */
 .contents-button { display: inline-flex; align-items: center; gap: 0.4rem; font: 0.72rem var(--mono); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; }
 .contents-button:hover { color: var(--accent); border-color: var(--accent); }
 .contents-button .icon { width: 0.9rem; height: 0.9rem; }
@@ -863,6 +889,14 @@ body.scrolled .site-nav { background: color-mix(in srgb, var(--bg) 86%, transpar
 .contents .num { font: 0.72rem/1.65 var(--mono); }
 .contents .num:empty { display: none; }
 .contents .num:empty + span { grid-column: 1 / -1; }
+/* The slides of a talk have no numbers: they are indented under their part. */
+.talk .contents ul ul a { padding-left: 3.2rem; }
+/* A talk's header also holds the Present button: on phones the others are icons. */
+@media (max-width: 34rem) {
+  .talk .site-nav { gap: 0.6rem; padding: 0 1rem; }
+  .talk .site-nav :is(.contents-button, .theme-toggle) { justify-content: center; width: 2rem; height: 2rem; padding: 0; }
+  .talk .site-nav :is(.contents-button, .theme-toggle) span { display: none; }
+}
 @supports not selector(:popover-open) { .contents, .contents-button { display: none; } }
 
 /* Theme toggle (site.js): system, light, dark. */

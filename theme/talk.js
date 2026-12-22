@@ -10,12 +10,14 @@
 
   const bar = document.createElement('div');
   bar.className = 'present-bar';
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'Slide controls');
   bar.innerHTML = '<button type="button" data-go="-1" aria-label="Previous slide">←</button>'
-    + '<span class="count"></span>'
+    + '<span class="count" aria-hidden="true"></span><span class="vh" aria-live="polite"></span>'
     + '<button type="button" data-go="1" aria-label="Next slide">→</button>'
-    + '<button type="button" data-exit aria-label="Leave present mode">Esc</button>';
+    + '<button type="button" data-exit aria-label="Leave present mode (Esc)">Esc</button>';
   document.body.append(bar);
-  const count = bar.querySelector('.count');
+  const count = bar.querySelector('.count'), spoken = bar.querySelector('[aria-live]');
   // No Esc key on a touch screen: the button shows a cross there.
   if (matchMedia('(hover: none)').matches) bar.querySelector('[data-exit]').textContent = '✕';
   let i = -1;
@@ -88,6 +90,13 @@
     shrink(el, body);
   }
 
+  // The keyboard and a screen reader follow to the slide's heading.
+  function focusHeading(el) {
+    const h = el.querySelector('h1, h2, h3') || el;
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
+
   function show(n) {
     n = Math.max(0, Math.min(slides.length - 1, n));
     if (slides[i]) slides[i].classList.remove('current');
@@ -102,6 +111,14 @@
       im.addEventListener('load', () => { if (el.classList.contains('current')) fit(el); }, { once: true });
     });
     count.textContent = `${i + 1} / ${slides.length}`;
+    bar.querySelector('[data-go="-1"]').setAttribute('aria-disabled', i === 0);
+    bar.querySelector('[data-go="1"]').setAttribute('aria-disabled', i === slides.length - 1);
+    // Someone pressing the buttons with the keyboard stays on them and hears
+    // the title of the slide; otherwise the focus moves to the slide itself.
+    const onBar = bar.contains(document.activeElement);
+    const title = slides[i].querySelector('h1, h2, h3')?.textContent.trim() || '';
+    spoken.textContent = `Slide ${i + 1} of ${slides.length}${onBar && title ? ': ' + title : ''}`;
+    if (!onBar) focusHeading(slides[i]);
   }
 
   function enter(from) {
@@ -136,6 +153,7 @@
     if (document.fullscreenElement) document.exitFullscreen?.();
     deck();
     remeasure();
+    focusHeading(el);
     returnTo(el);
     // Leaving full screen resizes the window a moment later, which moves every slide.
     back = el;
@@ -167,7 +185,7 @@
   fab.title = 'Present from the slide on screen (Esc leaves)';
   fab.addEventListener('click', () => enter());
   const nav = document.querySelector('.site-nav');
-  if (nav) nav.querySelector('.site-name').after(fab); else document.body.append(fab);
+  if (nav) (nav.querySelector('.contents-button') || nav.querySelector('.site-name')).after(fab); else document.body.append(fab);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   new IntersectionObserver(([e]) => {
     const show = !e.isIntersecting && e.boundingClientRect.top < 0;

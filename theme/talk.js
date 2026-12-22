@@ -115,16 +115,29 @@
     document.body.classList.remove('deck');
     document.body.classList.add('presenting');
     show(n);
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    document.documentElement.requestFullscreen?.()
+      // Left again before the browser had finished going full screen.
+      .then(() => { if (!presenting()) document.exitFullscreen(); })
+      .catch(() => {});
   }
 
+  // The slide to return to in the article, until the window has settled.
+  let back = null;
+  const returnTo = (el) => el?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  // site.js places the section rail's ticks when the window is resized. It must
+  // measure the article after deck() laid it out, and never one slide only.
+  const remeasure = () => window.dispatchEvent(new Event('resize'));
   function exit() {
     const el = slides[i];
     document.body.classList.remove('presenting');
     slides.forEach((s) => s.classList.remove('current'));
     if (document.fullscreenElement) document.exitFullscreen?.();
     deck();
-    el?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    remeasure();
+    returnTo(el);
+    // Leaving full screen resizes the window a moment later, which moves every slide.
+    back = el;
+    setTimeout(() => { back = null; }, 1000);
   }
 
   const presenting = () => document.body.classList.contains('presenting');
@@ -175,11 +188,25 @@
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    // After a mouse click the keys move the slides again, not this button.
+    if (e.detail) b.blur();
     if (b.hasAttribute('data-exit')) exit(); else show(i + Number(b.dataset.go));
+  });
+  // A link to another slide (an agenda) goes to that slide.
+  document.addEventListener('click', (e) => {
+    const a = presenting() && e.target.closest?.('a[href^="#"]');
+    if (!a) return;
+    const target = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    const n = target ? slides.findIndex((s) => s.contains(target)) : -1;
+    if (n < 0) return;
+    e.preventDefault();
+    show(n);
   });
   document.addEventListener('keydown', (e) => {
     if (!presenting() || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
+    // On a focused link or button these keys press it.
+    if ((k === 'Enter' || k === ' ') && document.activeElement?.closest('a, button, input, summary')) return;
     if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) show(i + (e.shiftKey && k === ' ' ? -1 : 1));
     else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) show(i - 1);
     else if (k === 'Home') show(0);
@@ -231,7 +258,13 @@
     }
   });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && presenting()) exit(); });
-  window.addEventListener('resize', () => { if (presenting()) { setScale(); fit(slides[i]); } else deck(); });
+  window.addEventListener('resize', (e) => {
+    if (!e.isTrusted) return; // from remeasure
+    if (presenting()) { setScale(); fit(slides[i]); return; }
+    deck();
+    remeasure();
+    if (back) returnTo(back);
+  });
   document.fonts?.ready.then(() => { if (presenting()) fit(slides[i]); });
   if (new URLSearchParams(location.search).has('present')) enter();
 })();

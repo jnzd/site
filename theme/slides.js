@@ -8,6 +8,7 @@
   const prev = document.querySelector('.deck-nav [data-go="-1"]');
   const next = document.querySelector('.deck-nav [data-go="1"]');
   let cur = -1, queued = false;
+  let aim = null, aimTimer; // the slide a smooth scroll is on its way to
 
   // Closing goes back to the page the reader was opened from (the home page,
   // the talk, the thesis); opened directly, it goes to the talk or thesis.
@@ -34,6 +35,7 @@
   function update() {
     queued = false;
     const c = current();
+    if (c === aim) aim = null;
     if (c === cur) return;
     sheets[cur]?.classList.remove('cur');
     cur = c;
@@ -44,14 +46,27 @@
   }
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
   (wide ? box : window).addEventListener('scroll', queue, { passive: true });
-  window.addEventListener('resize', () => go(cur, 'instant'));
+  // A phone also resizes the window when its address bar slides away while
+  // scrolling: only a new width moves the pages of a document.
+  let width = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (!wide && window.innerWidth === width) return;
+    width = window.innerWidth;
+    go(cur, 'instant');
+  });
+  window.addEventListener('hashchange', () => { const p = fromHash(); if (p) go(p - 1, 'instant'); });
 
   function go(i, behavior = 'smooth') {
     i = Math.max(0, Math.min(sheets.length - 1, i));
     // Full screen: no sliding, the next slide just appears (with a short fade).
     if (document.body.classList.contains('full')) behavior = 'instant';
+    clearTimeout(aimTimer);
+    aim = wide && behavior === 'smooth' ? i : null;
+    if (aim !== null) aimTimer = setTimeout(() => { aim = null; }, 1000);
     sheets[i].scrollIntoView({ behavior, block: wide ? 'nearest' : 'start', inline: 'center' });
   }
+  // From the slide being scrolled to, so quick presses each count.
+  const step = (d, behavior) => go((aim ?? current()) + d, behavior);
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     // Esc closes the reader and goes back to the page it came from.
@@ -62,9 +77,11 @@
       ? { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1, PageDown: 1, PageUp: -1, ' ': 1, j: 1, k: -1 }
       : { ArrowRight: 1, ArrowLeft: -1, j: 1, k: -1 };
     if (wide && (e.key === 'Home' || e.key === 'End')) { go(e.key === 'Home' ? 0 : sheets.length - 1); e.preventDefault(); return; }
-    const step = keys[e.key];
-    if (!step) return;
-    go(current() + (e.shiftKey && e.key === ' ' ? -1 : step), wide ? 'smooth' : 'instant');
+    const d = keys[e.key];
+    if (!d) return;
+    // On a focused link or button, space presses it.
+    if (e.key === ' ' && document.activeElement?.closest('a, button')) return;
+    step(e.shiftKey && e.key === ' ' ? -1 : d, wide ? 'smooth' : 'instant');
     e.preventDefault();
   });
 
@@ -85,7 +102,9 @@
   if (wide) {
     document.querySelector('.deck-nav').addEventListener('click', (e) => {
       const b = e.target.closest('[data-go]');
-      if (b) go(cur + Number(b.dataset.go));
+      if (!b) return;
+      if (e.detail) b.blur();
+      step(Number(b.dataset.go));
     });
     // Clicking a neighbour brings it to the centre.
     sheets.forEach((s, i) => s.addEventListener('click', () => { if (i !== cur) go(i); }));
@@ -111,7 +130,7 @@
         if (Math.abs(acc) > 40) { fired = true; firedAt = e.timeStamp; step(Math.sign(acc)); }
       }, { passive: false });
     }
-    onSwipe((d) => go(cur + d), () => true);
+    onSwipe((d) => step(d), () => true);
     // A mouse wheel (up and down) moves one slide at a time.
     let lock = 0;
     box.addEventListener('wheel', (e) => {
@@ -119,12 +138,12 @@
       e.preventDefault();
       if (Math.abs(e.deltaY) < 4 || e.timeStamp < lock) return;
       lock = e.timeStamp + 350;
-      go(cur + Math.sign(e.deltaY));
+      step(Math.sign(e.deltaY));
     }, { passive: false });
     box.focus({ preventScroll: true });
   }
 
-  const m = location.hash.match(/^#p(\d+)$/);
-  if (m) go(Number(m[1]) - 1, 'instant');
+  function fromHash() { return Number(location.hash.match(/^#p(\d+)$/)?.[1]) || 0; }
+  if (fromHash()) go(fromHash() - 1, 'instant');
   update();
 })();

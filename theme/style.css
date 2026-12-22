@@ -602,8 +602,9 @@ body.presenting .post .slide.part.current h2::before, body.deck .post .slide.par
   width: 100%; min-width: 0; max-width: 100%; left: auto; transform: none;
 }
 body.presenting figure, :is(body.presenting, body.deck) .slide figure:not(.algorithm):not(.table) { margin: 1.25rem 0; }
-/* No scroll fades on a slide: it is fitted so that nothing needs scrolling. */
-:is(body.presenting .slide.current, body.deck .slide) [data-more] { -webkit-mask-image: none; mask-image: none; }
+/* No scroll fades while presenting: the slide is fitted so that nothing needs
+   scrolling. Cards on the page are not, so wide code there still fades out. */
+body.presenting .slide.current [data-more] { -webkit-mask-image: none; mask-image: none; }
 /* The pipeline runs in rows: each representation, then the step that follows it. */
 :is(body.presenting, body.deck) .post ol.pipeline { gap: 0.45rem 1rem; align-items: center; }
 :is(body.presenting, body.deck) .pipeline .step { grid-column: 2; margin: 0; padding: 0; border: 0; }
@@ -626,6 +627,8 @@ body.deck .slide-frame { width: calc(960px * var(--deck-z, 1)); position: relati
 body.deck .slide-frame:has(.part) { margin-top: 5rem; }
 body.deck .slide { height: auto; min-height: 540px; zoom: var(--deck-z, 1); border: 1px solid var(--line); border-radius: calc(12px / var(--deck-z, 1)); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12); }
 body.deck .talk-intro { text-align: center; }
+/* The cards reach almost to the rail: its label for the current slide would cover them. */
+body.deck .rail-trail { display: none; }
 /* A Present button that stays in view once the title is scrolled away: it
    glides from the title's Present button into the top-left corner (talk.js). */
 .present-fab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.45rem; font: 600 0.85rem var(--sans); color: var(--bg); background: var(--strong); border: 0; border-radius: 999px; padding: 0.38rem 0.95rem; cursor: pointer; opacity: 0; pointer-events: none; }

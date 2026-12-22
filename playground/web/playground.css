@@ -323,3 +323,15 @@ dialog.ref::backdrop { background: rgb(0 0 0 / .18); }
   .ref-head { padding: .7rem .6rem .7rem 1rem; }
   .ref-body { padding: .2rem 1rem 3rem; }
 }
+
+/* The editor's bar stays on one line: the example's name gives way first,
+   then the labels of Share and Reference. */
+.pane.editor .bar { flex-wrap: nowrap; }
+.pane.editor .bar .field { flex: 0 1 auto; min-width: 0; }
+.pane.editor .bar select { min-width: 8rem; max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.pane.editor .bar > * { flex-shrink: 0; }
+.pane.editor .bar > .field { flex-shrink: 1; }
+@media (max-width: 1280px) {
+  .pane.editor .icon-button.labelled span { display: none; }
+  .pane.editor .icon-button.labelled { width: 1.9rem; padding: 0; justify-content: center; }
+}

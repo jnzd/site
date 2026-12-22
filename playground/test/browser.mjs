@@ -20,7 +20,9 @@ try {
   // The engine is chosen by the address only (?engine=wasm); JavaScript otherwise.
   await page.goto((url || 'http://localhost:8123/') + (engine === 'js' ? '' : `?engine=${engine}`));
   await page.waitForFunction(() => !document.getElementById('run').disabled, null, { timeout: 60000 });
-  if (engine !== 'js' && !(await page.textContent('#status')).includes(`(${engine})`)) throw new Error(`not running on ${engine}`);
+  // The status may already show the first check's result: look at what loaded.
+  if (engine !== 'js' && !(await page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('lexweb.bc.wasm')))))
+    throw new Error(`not running on ${engine}`);
   console.log(`page ready in ${Date.now() - t0} ms: ${await page.textContent('#status')}`);
   const examples = await page.$$eval('#example option', (os) => os.map((o) => o.value));
   for (const ex of examples) {

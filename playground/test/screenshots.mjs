@@ -67,6 +67,7 @@ await page.screenshot({ path: `${out}/6-phone-output.png` });
 await view(page, 'lexdoc');
 await page.waitForTimeout(1200);
 await page.screenshot({ path: `${out}/7-phone-lexdoc.png` });
+await view(page, 'source-pane');
 await page.click('#ref-open');
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${out}/10-phone-reference.png` });

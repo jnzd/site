@@ -10,6 +10,10 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { linter, lintGutter, setDiagnostics } from '@codemirror/lint';
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, indentUnit, bracketMatching } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
+import { autocompletion, completionKeymap, snippetCompletion, acceptCompletion } from '@codemirror/autocomplete';
+import { hoverTooltip } from '@codemirror/view';
+import { SECTIONS, WORDS, SNIPPETS, DOCS } from './reference.src.js';
+export { SECTIONS, DOCS };
 
 const words = (s) => new Set(s.split(/\s+/));
 // Structure of a law: law "GDPR", article 6, paragraph 1, point a.
@@ -18,7 +22,8 @@ const SECTION = words('law title chapter section article paragraph point subpoin
 const DECL = words('type is event predicate function functional variable rule replace whenever fix oblige permit '
   + 'constitute except scope import refine strengthen weaken assume by fulfilled lex rex formex akomaNtoso '
   + 'conditions effects exceptions scopes within before strictly after between excluded delaying if in the future past '
-  + 'eventually always once suppressing causing and or not');
+  + 'eventually always once suppressing causing and or not case enforceability include party judge precedent deny '
+  + 'justified facts show');
 const MODIFIER = words('causable suppressable observable transparently enforceable internal');
 const TYPE = words('string int float bool time span money');
 const TEMPORAL = words('NOT AND OR IMPLIES IFF EQUIV EXISTS FORALL SINCE UNTIL RELEASE TRIGGER NEXT PREV PREVIOUS '
@@ -102,14 +107,156 @@ const theme = EditorView.theme({
   '.cm-diagnostic-error': { borderLeftColor: 'var(--lint-error)' },
   '.cm-diagnostic-warning': { borderLeftColor: 'var(--lint-warning)' },
   '.cm-panel.cm-panel-lint': { display: 'none' },
+  '.cm-lex-help': { padding: '.45rem .65rem', fontFamily: 'var(--sans, inherit)', fontSize: '.8rem', maxWidth: '30rem', lineHeight: '1.45' },
+  '.cm-lex-sig': { fontFamily: 'var(--mono)', fontSize: '.75rem', marginBottom: '.2rem', color: 'var(--text)' },
+  '.cm-lex-help > div + div': { color: 'var(--muted)' },
+  '.cm-lex-more': { display: 'block', marginTop: '.35rem', padding: '0', border: 'none', background: 'none', color: 'var(--accent)', font: 'inherit', cursor: 'pointer' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--mono)', fontSize: '.8rem', maxHeight: '14em' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { padding: '.15rem .6rem' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'color-mix(in srgb, var(--accent) 22%, transparent)', color: 'var(--text)' },
+  '.cm-completionDetail': { color: 'var(--faint)', fontStyle: 'normal', marginLeft: '.8em', fontFamily: 'var(--sans, inherit)' },
+  '.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '600' },
+  '.cm-tooltip.cm-completionInfo': { fontFamily: 'var(--sans, inherit)', fontSize: '.8rem', padding: '.4rem .6rem', maxWidth: '24rem' },
+  '.cm-snippetField': { backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)' },
 });
+
+// ---- Vocabulary, completion, hover help -----------------------------------
+// The names a program declares, read from its text: events and predicates
+// (with their arguments and docstrings), types, rules.
+export function vocabulary(text) {
+  const events = new Map(), types = new Map(), rules = new Set();
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    let m = /^\s*((?:(?:causable|suppressable|observable|internal)\s+)*)(functional\s+)?(event|predicate)\s+([A-Za-z_][\w']*)/.exec(l);
+    if (m) {
+      const ev = { name: m[4], kind: (m[1] + (m[2] || '') + m[3]).replace(/\s+/g, ' ').trim(), args: [], doc: '' };
+      let j = i + 1;
+      if (j < lines.length && /^\s*"""/.test(lines[j])) {
+        let d = lines[j].replace(/^\s*"""/, '');
+        while (!d.includes('"""') && ++j < lines.length) d += ' ' + lines[j].trim();
+        ev.doc = d.replace(/""".*$/, '').trim();
+        j++;
+      }
+      for (; j < lines.length; j++) {
+        const a = /^\s+([a-z_][\w']*)\s*:\s*([\w ]+?)\s*$/.exec(lines[j]);
+        if (!a) break;
+        ev.args.push([a[1], a[2]]);
+      }
+      if (!events.has(ev.name) || ev.args.length) events.set(ev.name, ev);
+      continue;
+    }
+    m = /^\s*(refine\s+)?type\s+([A-Za-z_][\w']*)(?:\s+is\s+([\w ]+?))?\s*$/.exec(l);
+    if (m) { if (!types.has(m[2]) || m[3]) types.set(m[2], m[3] || ''); continue; }
+    m = /^\s*rule\s+"([^"]+)"/.exec(l);
+    if (m) rules.add(m[1]);
+  }
+  return { events, types, rules };
+}
+
+// The rules a file declares, in order: 1-based line and name (if any). A
+// "rule" line that only refers to a rule (under except, scope, by) is left out:
+// a declaration is followed by its docstring, fix or whenever.
+export function declaredRules(text) {
+  const lines = text.split('\n'), out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^\s*rule\b\s*(?:"([^"]*)")?/.exec(lines[i]);
+    if (!m) continue;
+    let j = i + 1;
+    while (j < lines.length && !lines[j].trim()) j++;
+    if (j < lines.length && /^\s*("""|fix\b|whenever\b)/.test(lines[j])) out.push({ line: i + 1, name: m[1] || null });
+  }
+  return out;
+}
+
+const signature = (ev) => `${ev.kind} ${ev.name}(${ev.args.map(([a, ty]) => `${a} : ${ty}`).join(', ')})`;
+
+function completions(getText) {
+  const keywords = Object.keys(WORDS).map((w) => ({ label: w, type: 'keyword', detail: WORDS[w].text.length > 60 ? '' : WORDS[w].text }));
+  const snippets = SNIPPETS.map((x) => snippetCompletion(x.snippet, { label: x.label, detail: x.detail, type: 'text', boost: -1 }));
+  return (ctx) => {
+    const word = ctx.matchBefore(/[\w']+/);
+    const line = ctx.state.doc.lineAt(ctx.pos);
+    const before = line.text.slice(0, ctx.pos - line.from);
+    // Not inside comments, strings or docstrings.
+    if (/#/.test(before) || (before.split('"').length - 1) % 2) return null;
+    if (!word && !ctx.explicit) return null;
+    const from = word ? word.from : ctx.pos;
+    const { events, types, rules } = vocabulary(getText());
+    const options = [];
+    for (const ev of events.values()) {
+      const call = ev.args.length ? `${ev.name}(${ev.args.map(([a]) => '${' + a + '}').join(', ')})` : ev.name;
+      options.push(snippetCompletion(call, { label: ev.name, type: 'function', detail: ev.kind, info: ev.doc || undefined, boost: 2 }));
+    }
+    for (const [ty, base] of types) options.push({ label: ty, type: 'type', detail: base ? `type, is ${base}` : 'type' });
+    if (/rule\s+"?[^"]*$/.test(before) || /\b(except|scope|by)\s*$/.test(before)) for (const r of rules) options.push({ label: r, type: 'constant', detail: 'rule' });
+    options.push(...keywords);
+    if (/^\s*[\w']*$/.test(before)) options.push(...snippets);
+    return { from, options, validFor: /^[\w']*$/ };
+  };
+}
+
+function hoverHelp(getText, onHelp, onDoc, fileName) {
+  return hoverTooltip((view, pos) => {
+    const line = view.state.doc.lineAt(pos);
+    const at = pos - line.from;
+    let a = at, b = at;
+    while (a > 0 && /[\w']/.test(line.text[a - 1])) a--;
+    while (b < line.text.length && /[\w']/.test(line.text[b])) b++;
+    if (a === b) return null;
+    const word = line.text.slice(a, b);
+    // Not in comments or docstrings.
+    if (line.text.slice(0, a).includes('#') || /^\s*"""/.test(line.text)) return null;
+    const ev = vocabulary(getText()).events.get(word);
+    const help = WORDS[word];
+    if (!ev && !help) return null;
+    // A rule's own "rule" keyword, or an event: it can be shown in Lexdoc.
+    let target = ev ? { kind: 'event', name: word } : null;
+    if (word === 'rule') {
+      const k = declaredRules(view.state.doc.toString()).findIndex((r) => r.line === line.number);
+      if (k >= 0) target = { kind: 'rule', file: fileName(), index: k };
+    }
+    return {
+      pos: line.from + a, end: line.from + b, above: true,
+      create() {
+        const dom = document.createElement('div');
+        dom.className = 'cm-lex-help';
+        const head = document.createElement('div');
+        if (ev) {
+          head.className = 'cm-lex-sig';
+          head.textContent = signature(ev);
+          dom.append(head);
+          if (ev.doc) { const d = document.createElement('div'); d.textContent = ev.doc; dom.append(d); }
+        } else {
+          head.textContent = help.text;
+          dom.append(head);
+          const more = document.createElement('button');
+          more.type = 'button';
+          more.className = 'cm-lex-more';
+          more.textContent = `Reference: ${SECTIONS.find((x) => x.id === help.section).title}`;
+          more.onclick = () => onHelp(help.section);
+          dom.append(more);
+        }
+        if (target) {
+          const show = document.createElement('button');
+          show.type = 'button';
+          show.className = 'cm-lex-more';
+          show.textContent = 'Show in Lexdoc';
+          show.onclick = () => onDoc(target);
+          dom.append(show);
+        }
+        return { dom };
+      },
+    };
+  }, { hoverTime: 400 });
+}
 
 // One EditorState per file, so each tab keeps its own undo history.
 // Vim mode is optional (a checkbox on the page); :w runs Lex. onChange(name,
 // text) is called on every edit. Problems (Lex's errors and warnings, with
 // 1-based lines and 0-based columns) are kept per file and drawn as
 // underlines, margin dots and hover messages.
-export function createEditor(parent, onRun, { vimMode = false, onChange = () => {} } = {}) {
+export function createEditor(parent, onRun, { vimMode = false, onChange = () => {}, allText = () => '', onHelp = () => {}, onDoc = () => {} } = {}) {
   const vimSlot = new Compartment();
   const vimExt = () => (vimMode ? vim({ status: true }) : []);
   Vim.defineEx('write', 'w', () => onRun());
@@ -121,8 +268,11 @@ export function createEditor(parent, onRun, { vimMode = false, onChange = () => 
     // A linter source that finds nothing: diagnostics come from Lex's runs
     // (setDiagnostics), this only makes the lint extension keep them mapped.
     linter(null),
+    autocompletion({ override: [completions(allText)], icons: false }),
+    hoverHelp(allText, onHelp, onDoc, () => current),
     EditorView.updateListener.of((u) => { if (u.docChanged && current !== null) onChange(current, u.state.doc.toString()); }),
     keymap.of([{ key: 'Mod-Enter', run: () => { onRun(); return true; } },
+      { key: 'Tab', run: acceptCompletion }, ...completionKeymap,
       indentWithTab, ...defaultKeymap, ...historyKeymap]),
   ];
   const states = new Map();
@@ -174,6 +324,20 @@ export function createEditor(parent, onRun, { vimMode = false, onChange = () => 
     reset() { states.clear(); current = null; },
     focus() { view.focus(); },
   };
+}
+
+// Lex source as HTML, for the reference's examples (same classes as the output).
+export function highlightLex(text) {
+  const re = /(#[^\n]*)|("""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"?)|([A-Za-z_][\w']*)|([\s\S])/g;
+  let out = '', m;
+  while ((m = re.exec(text))) {
+    const [all, com, str, word] = m;
+    let cls = com ? 'tok-com' : str ? 'tok-str' : '';
+    if (word) cls = SECTION.has(word) || DECL.has(word) || MODIFIER.has(word) ? 'tok-kw'
+      : TEMPORAL.has(word) ? 'tok-op' : TYPE.has(word) ? 'tok-com' : /^[A-Z]/.test(word) ? 'tok-fn' : '';
+    out += cls ? `<span class="${cls}">${esc(all)}</span>` : esc(all);
+  }
+  return out;
 }
 
 // MFOTL output: "Signature:" lists, LET … IN formulas, predicates.

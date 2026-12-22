@@ -44,6 +44,8 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v3.5h3.5M3.4 6.2A5 5 0 1 1 3 9.5"/></svg></button>
       <button id="share" class="icon-button labelled" type="button" title="Copy a link to this program" aria-label="Share">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5 9.5 6.5M7 4.5l1.2-1.2a2.8 2.8 0 0 1 4 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 0 1-4-4L5 7.5"/></svg><span>Share</span></button>
+      <button id="ref-open" class="icon-button labelled" type="button" title="Lex syntax at a glance" aria-label="Reference" aria-haspopup="dialog">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3c2-.8 3.8-.6 5.5.6v10c-1.7-1.2-3.5-1.4-5.5-.6zM13.5 3c-2-.8-3.8-.6-5.5.6v10c1.7-1.2 3.5-1.4 5.5-.6z"/></svg><span>Reference</span></button>
       <button id="run" class="button primary" disabled title="Run (Ctrl+Enter)">
         <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>Run</button>
     </div>
@@ -95,6 +97,16 @@
     <iframe id="doc" title="Lexdoc output" hidden></iframe>
   </div>
 </section>
+
+<dialog id="ref" class="ref" aria-labelledby="ref-title">
+  <div class="ref-head">
+    <h2 id="ref-title">Lex reference</h2>
+    <input id="ref-search" type="search" placeholder="Search" aria-label="Search the reference" autocomplete="off">
+    <button id="ref-close" class="icon-button" type="button" aria-label="Close" title="Close (Esc)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+  </div>
+  <div class="ref-body" id="ref-body"></div>
+</dialog>
 
 <footer class="site-footer">
   <span><a href="https://github.com/francois-hublet/lex">Lex source</a>, compiled for the browser with js_of_ocaml and wasm_of_ocaml</span>

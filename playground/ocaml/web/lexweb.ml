@@ -2,7 +2,7 @@
 
      lexRun(mode, mainFile, names, contents, timeoutMs)
 
-   with mode "mfotl" or "doc", and gets back { ok, output, sig, mfotl, log, smt }.
+   with mode "mfotl", "doc" or "case", and gets back { ok, output, sig, mfotl, log, smt }.
    output is the result or the errors, and log is what Lex printed on the
    way (warnings and debug lines). In mfotl mode, sig and mfotl are the
    contents of the two files `lex -o name` writes (see Clex.to_files);
@@ -70,6 +70,17 @@ let run mode main names contents timeout =
       Util.z3_to := timeout;
       List.iter2 write_file names contents;
       let open Errors.OrErrors in
+      if mode = "case" then begin
+        (* lex -mode case: evaluates the facts and claims of a case. *)
+        match Case_eval.check [root] MFOTL_lib.Time.Span.zero filepath basename with
+        | Errors errs ->
+           flush stdout;
+           take_log ();
+           Buffer.add_string out (Errors.to_string_multiple errs); false
+        | Ok _ ->
+           flush stdout;
+           true
+      end else
       match Modules.do_type [root] MFOTL_lib.Time.Span.zero filepath basename with
       | Errors errs ->
          take_log ();

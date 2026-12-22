@@ -294,3 +294,32 @@ body.running .button.primary::before {
   .icon-button.labelled span { display: none; }
   .icon-button.labelled { width: 1.9rem; padding: 0; }
 }
+
+/* ---- Reference: a side sheet on wide screens, the whole screen on phones. */
+dialog.ref { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(34rem, 100vw); height: 100dvh; max-height: none; max-width: none;
+  padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--bg); color: var(--text);
+  box-shadow: -8px 0 30px rgb(0 0 0 / .18); display: none; flex-direction: column; overscroll-behavior: contain; }
+dialog.ref[open] { display: flex; }
+dialog.ref::backdrop { background: rgb(0 0 0 / .18); }
+.ref-head { display: flex; align-items: center; gap: .6rem; padding: .8rem 1rem .8rem 1.25rem; border-bottom: 1px solid var(--line); }
+.ref-head h2 { margin: 0; font-size: 1rem; white-space: nowrap; }
+.ref-head input { flex: 1; min-width: 0; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: .85rem var(--sans); }
+.ref-head input:focus { outline: none; border-color: var(--accent); }
+.ref-body { flex: 1; overflow-y: auto; padding: .4rem 1.25rem 2rem; overscroll-behavior: contain; }
+.ref-body section { padding: .9rem 0 1rem; border-bottom: 1px solid var(--line); scroll-margin-top: .5rem; }
+.ref-body section:last-of-type { border-bottom: 0; }
+.ref-body h3 { margin: 0 0 .35rem; font-size: .95rem; }
+.ref-body p { margin: 0 0 .6rem; font-size: .85rem; line-height: 1.55; color: var(--muted); }
+.ref-body p code { font-size: .8em; color: var(--text); }
+.ref-body .ref-code { position: relative; }
+.ref-body pre { margin: 0; padding: .6rem .8rem; background: var(--panel); border-radius: 6px; font: .78rem/1.5 var(--mono); overflow-x: auto; white-space: pre; }
+.ref-body .ref-code .icon-button { position: absolute; top: .25rem; right: .25rem; width: 1.6rem; height: 1.6rem; background: var(--panel); }
+.ref-body .ref-more { display: inline-block; margin-top: .45rem; font-size: .78rem; color: var(--muted); }
+.ref-body .ref-none { color: var(--muted); font-size: .85rem; padding: 1rem 0; }
+.ref-body .ref-foot { margin-top: 1rem; font-size: .78rem; }
+.ref-body section.flash h3 { color: var(--accent); }
+@media (max-width: 860px) {
+  dialog.ref { width: 100vw; border-left: 0; box-shadow: none; }
+  .ref-head { padding: .7rem .6rem .7rem 1rem; }
+  .ref-body { padding: .2rem 1rem 3rem; }
+}

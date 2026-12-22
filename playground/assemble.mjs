@@ -50,6 +50,18 @@ const own = (f) => readFileSync(path.join(here, 'examples', f), 'utf8');
 writeFileSync(path.join(dist, 'examples.json'), JSON.stringify({
   'Start here: a toy privacy law': { main: 'privacy.lex', files: { 'privacy.lex': own('privacy.lex') } },
   'A newsletter app that refines it (.rex)': { main: 'newsletter.rex', files: { 'newsletter.rex': own('newsletter.rex'), 'privacy.lex': own('privacy.lex') } },
+  'GDPR tutorial: MiniSocial refines core rules (.rex)': { main: 'minisocial.rex', files: {
+    'minisocial.rex': read('example/GDPR/tutorial/minisocial.rex'),
+    'gdpr_core.lex': read('example/GDPR/tutorial/gdpr_core.lex'),
+  } },
+  'Court: can an appeal go to the Federal Supreme Court? (a case)': { main: 'case.lex', files: {
+    'case.lex': own('bgg_case.lex'), 'BGG.lex': read('example/BGG/BGG.lex'), 'BGG.xml': read('example/BGG/BGG.xml'),
+  } },
+  'Judgment: consent in Orange Romania (CJEU, a case)': { main: 'orange_romania.lex', files: {
+    'orange_romania.lex': read('example/cases/orange_romania.lex'),
+  } },
+  'Tax: gain from selling a home (26 U.S.C. § 121)': { main: 'irc.lex', files: { 'irc.lex': read('example/IRC/irc.lex') } },
+  'Billing: a cloud services contract': { main: 'ec2.lex', files: { 'ec2.lex': read('example/EC2-billing/ec2.lex') } },
   'Tutorial (GDPR excerpt)': { main: 'tutorial.lex', files: { 'tutorial.lex': read('example/tutorial/tutorial.lex') } },
   'MiniTwit refines the GDPR (uses Z3)': { main: 'gdpr/minitwit_gdpr.rex', files: {
     'gdpr/minitwit_gdpr.rex': read('evaluation/01_formalization/minitwit_gdpr.rex'),

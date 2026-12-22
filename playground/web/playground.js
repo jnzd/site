@@ -128,7 +128,9 @@ function edited(name, text) {
   saveSoon();
   checkSoon();
 }
-const editor = LexEditor.createEditor($('source'), () => run(), { vimMode: vimOn, onChange: edited });
+const allText = () => sourceNames().map((f) => files[f]).join('\n');
+const editorOptions = () => ({ vimMode: $('vim').checked, onChange: edited, allText, onHelp: (id) => openReference(id), onDoc: (t) => showInDoc(t) });
+const editor = LexEditor.createEditor($('source'), () => run(), { ...editorOptions(), vimMode: vimOn });
 let stackEditors = new Map();
 $('vim').checked = vimOn;
 $('vim').onchange = () => {
@@ -200,7 +202,7 @@ function buildStack() {
     if (f === main) sec.querySelector('.fold').append(el('span', { className: 'main', textContent: 'main' }));
     const box = el('div', { className: 'stack-ed' });
     sec.append(box);
-    const ed = LexEditor.createEditor(box, () => run(), { vimMode: $('vim').checked, onChange: edited });
+    const ed = LexEditor.createEditor(box, () => run(), editorOptions());
     ed.show(f, files[f]);
     stackEditors.set(f, ed);
     return sec;
@@ -469,7 +471,7 @@ function problemList(list, cls) {
 // The formula is laid out to fit the pane (LexEditor.formatMfotl); copy and
 // download give Lex's own text. On a failed run: the errors, each a link to
 // its place. Warnings go in a strip above either.
-let lastResult = null, outFiles = [], outTab = 'mfotl';
+let lastResult = null, outFiles = [], outTab = 'mfotl', caseShown = false;
 const hl = (s) => LexEditor.highlightMfotl(s);
 // Characters that fit on a line of a box, in its monospace font.
 let charWidth = 0;
@@ -485,6 +487,9 @@ function columns(box) {
 }
 function outHtml(f, box) {
   if (f.id === 'mfotl') return hl(LexEditor.formatMfotl(f.text, columns(box)));
+  if (f.id === 'case') return esc(f.text)
+    .replace(/\b(holds|HOLDS|OK|needed)\b/g, '<span class="tok-op">$1</span>')
+    .replace(/\b(does not hold|DOES NOT HOLD|FAIL(?:ED)?|MISSING|defeated by)\b/g, '<span class="tok-kw">$1</span>');
   return hl(f.text);
 }
 function renderOutput() {
@@ -492,12 +497,16 @@ function renderOutput() {
   const name = (main || 'lex').split('/').pop().replace(/\.\w+$/, '');
   const errs = problems.filter((p) => p.severity === 'error');
   outFiles = !r ? [] : r.ok
-    ? [{ id: 'sig', name: name + '.sig', text: r.sig }, { id: 'mfotl', name: name + '.mfotl', text: r.mfotl }]
+    ? [...(r.caseOut ? [{ id: 'case', name: 'Case evaluation', text: r.caseOut }] : []),
+      { id: 'sig', name: name + '.sig', text: r.sig }, { id: 'mfotl', name: name + '.mfotl', text: r.mfotl }]
     : [{ id: 'errors', name: errs.length === 1 ? '1 error' : `${errs.length} errors`, text: r.output.trim() }];
   const warns = problems.filter((p) => p.severity === 'warning');
   $('warnings').hidden = !warns.length;
   $('warnings').replaceChildren(...(warns.length ? [problemList(warns, 'problems')] : []));
-  if (phone.matches) renderStackOut(); else showOutTab(outFiles.some((f) => f.id === outTab) ? outTab : outFiles[outFiles.length - 1]?.id);
+  const first = r?.caseOut ? 'case' : outFiles[outFiles.length - 1]?.id;
+  if (r?.caseOut && !caseShown) { caseShown = true; outTab = 'case'; }
+  if (!r?.caseOut) caseShown = false;
+  if (phone.matches) renderStackOut(); else showOutTab(outFiles.some((f) => f.id === outTab) ? outTab : first);
 }
 function fileBody(f, box) {
   if (f.id === 'errors') { box.className = (box.className.replace(/\s*error\b/, '')) + ' error'; box.replaceChildren(problemList(problems.filter((p) => p.severity === 'error'), 'problems')); }
@@ -714,6 +723,8 @@ async function run({ auto = false } = {}) {
     const r = await runLex('mfotl');
     // Lexdoc from the same sources; Z3's answers are cached, so this is quick.
     const d = r.ok ? await runLex('doc') : null;
+    // A case (case "…" with facts and claims): lex -mode case evaluates it.
+    if (r.ok && /^\s*case\s+"/m.test(files[main])) r.caseOut = (await runLex('case')).output.trim();
     const ms = Math.round(performance.now() - t);
     showResult(r, d, ms);
     // Checking as you type stays on while it is quick and needs no Z3.
@@ -783,6 +794,133 @@ $('doc').addEventListener('load', () => {
 });
 // Run by hand on a phone: show the output, where the progress is.
 async function showOutputPane() { if (phone.matches) setView('output-pane'); }
+
+// ---- Between source and Lexdoc ------------------------------------------------
+// Lexdoc lists the declarations and rules of the main file in order; events
+// have ids (lex-event-Name), rules are matched by position, or by name when
+// the counts differ (a file that includes others).
+function docRules() {
+  const d = $('doc').contentDocument;
+  return d ? [...d.querySelectorAll('.lex-stmt-rule')] : [];
+}
+function docNode(t) {
+  const d = $('doc').contentDocument;
+  if (!d || lastDoc === null) return null;
+  if (t.kind === 'event') return d.getElementById('lex-event-' + t.name);
+  const src = LexEditor.declaredRules(files[t.file] || ''), doc = docRules();
+  const r = src[t.index];
+  if (t.file === main && src.length === doc.length) return doc[t.index];
+  if (r && r.name) return doc.find((x) => x.querySelector('.lex-rule-label')?.textContent.trim().replace(/^"|"$/g, '') === r.name) || null;
+  return null;
+}
+function showInDoc(t) {
+  const node = docNode(t);
+  if (!node) { status(lastDoc === null ? 'Run Lex first: Lexdoc is made on each run.' : 'Lexdoc does not show this one (it is not in the main file).'); return; }
+  if (phone.matches) {
+    setView('lexdoc');
+    requestAnimationFrame(() => scrollTo({ top: $('doc').getBoundingClientRect().top + scrollY + node.getBoundingClientRect().top - $('jump').offsetHeight - 12, behavior: 'smooth' }));
+  } else {
+    $('lexdoc').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    node.scrollIntoView({ block: 'center' });
+  }
+  node.classList.remove('lex-jumped'); void node.offsetWidth; node.classList.add('lex-jumped');
+}
+// The other way: a small button on each rule and event in Lexdoc.
+function sourceOf(stmt) {
+  if (stmt.classList.contains('lex-stmt-event')) {
+    const name = stmt.id.slice('lex-event-'.length);
+    const re = new RegExp(`^\\s*(?:(?:causable|suppressable|observable|internal|functional)\\s+)*(?:event|predicate)\\s+${name}\\b`);
+    for (const f of sourceNames()) {
+      const i = files[f].split('\n').findIndex((l) => re.test(l));
+      if (i >= 0) return { file: f, line: i + 1, col: 0, endCol: files[f].split('\n')[i].length - 1 };
+    }
+    return null;
+  }
+  const doc = docRules(), k = doc.indexOf(stmt), src = LexEditor.declaredRules(files[main]);
+  let r = src.length === doc.length ? src[k] : null;
+  const label = stmt.querySelector('.lex-rule-label')?.textContent.trim().replace(/^"|"$/g, '');
+  if (!r && label) {
+    for (const f of sourceNames()) {
+      const x = LexEditor.declaredRules(files[f]).find((y) => y.name === label);
+      if (x) return { file: f, line: x.line, col: 0, endCol: 3 };
+    }
+  }
+  return r ? { file: main, line: r.line, col: 0, endCol: files[main].split('\n')[r.line - 1].length - 1 } : null;
+}
+function addSourceLinks() {
+  const d = $('doc').contentDocument;
+  if (!d) return;
+  const style = d.createElement('style');
+  style.textContent = `.lex-stmt-rule, .lex-stmt-event { position: relative; }
+    .lex-to-source { position: absolute; top: .2rem; right: .2rem; z-index: 2; padding: .1rem .5rem; border: 1px solid currentColor;
+      border-radius: 999px; background: transparent; color: inherit; opacity: .45; font: 11px/1.4 system-ui, sans-serif; cursor: pointer; }
+    .lex-to-source:hover, .lex-to-source:focus-visible { opacity: 1; }
+    @media print { .lex-to-source { display: none; } }`;
+  d.head.append(style);
+  for (const stmt of d.querySelectorAll('.lex-stmt-rule, .lex-stmt-event')) {
+    if (!sourceOf(stmt)) continue;
+    const b = d.createElement('button');
+    b.type = 'button';
+    b.className = 'lex-to-source';
+    b.textContent = 'Source';
+    b.title = 'Show this in the editor';
+    b.onclick = (e) => { e.stopPropagation(); const p = sourceOf(stmt); if (p) { if (!phone.matches) $('source-pane').scrollIntoView({ behavior: 'smooth', block: 'start' }); reveal(p); } };
+    stmt.append(b);
+  }
+}
+$('doc').addEventListener('load', addSourceLinks);
+
+// ---- Reference ---------------------------------------------------------------
+// The syntax at a glance (LexEditor.SECTIONS), with search. Opened from the
+// bar, or from a keyword's hover help in the editor, at its section.
+let refBuilt = false;
+function buildReference() {
+  refBuilt = true;
+  const body = $('ref-body');
+  for (const x of LexEditor.SECTIONS) {
+    const sec = el('section', { id: 'ref-' + x.id });
+    sec.append(el('h3', { textContent: x.title }), el('p', {}, x.html));
+    const code = el('div', { className: 'ref-code' });
+    const pre = el('pre');
+    pre.innerHTML = LexEditor.highlightLex(x.code);
+    code.append(pre, button('copy', 'Copy the example', (e) => copyText(e.currentTarget, x.code)));
+    sec.append(code, el('a', { className: 'ref-more', href: `${LexEditor.DOCS}/${x.doc}`, target: '_blank', rel: 'noopener', textContent: 'More in the Lex documentation' }));
+    sec.dataset.text = (x.title + ' ' + x.html + ' ' + x.code).replace(/<[^>]+>/g, ' ').toLowerCase();
+    body.append(sec);
+  }
+  body.append(el('p', { className: 'ref-none', hidden: true, textContent: 'Nothing found.' }),
+    el('p', { className: 'ref-foot' }, `Condensed from the <a href="${LexEditor.DOCS}" target="_blank" rel="noopener">Lex reference manual</a>. In the editor, hover a keyword or an event for help, and type to complete names.`));
+}
+function filterReference() {
+  const q = $('ref-search').value.trim().toLowerCase();
+  let any = false;
+  for (const sec of $('ref-body').querySelectorAll('section')) {
+    const hit = !q || q.split(/\s+/).every((w) => sec.dataset.text.includes(w));
+    sec.hidden = !hit;
+    any ||= hit;
+  }
+  $('ref-body').querySelector('.ref-none').hidden = any;
+}
+function openReference(id) {
+  if (!refBuilt) buildReference();
+  const d = $('ref');
+  if (!d.open) d.showModal();
+  if (id) {
+    $('ref-search').value = '';
+    filterReference();
+    const sec = $('ref-' + id);
+    // Scroll the sheet only (scrollIntoView would move the page behind it too).
+    $('ref-body').scrollTop = sec.offsetTop - $('ref-body').offsetTop - 8;
+    sec.classList.add('flash');
+    setTimeout(() => sec.classList.remove('flash'), 1200);
+    $('ref-close').focus();
+  } else if (!phone.matches) $('ref-search').focus();
+}
+$('ref-open').onclick = () => openReference();
+$('ref-close').onclick = () => $('ref').close();
+$('ref-search').oninput = filterReference;
+// A click on the backdrop (outside the sheet) closes it.
+$('ref').addEventListener('click', (e) => { if (e.target === $('ref')) $('ref').close(); });
 
 // ---- Start ----------------------------------------------------------------------
 (async () => {

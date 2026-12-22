@@ -72,6 +72,8 @@ const results = {
   'cases/orange_romania.lex': run('mfotl', 'orange_romania.lex', { 'orange_romania.lex': file('example/cases/orange_romania.lex') }),
   'EC2-billing/ec2.lex (enfflash)': run('mfotl', 'ec2.lex', { 'ec2.lex': file('example/EC2-billing/ec2.lex') }),
   'GDPR tutorial minisocial.rex': run('mfotl', 'minisocial.rex', { 'minisocial.rex': file('example/GDPR/tutorial/minisocial.rex'), 'gdpr_core.lex': file('example/GDPR/tutorial/gdpr_core.lex') }),
+  'BGG case (mode case)': run('case', 'case.lex', { 'case.lex': readFileSync(new URL('../examples/bgg_case.lex', import.meta.url), 'utf8'), 'BGG.lex': file('example/BGG/BGG.lex'), 'BGG.xml': file('example/BGG/BGG.xml') }),
+  'orange_romania (mode case)': run('case', 'orange_romania.lex', { 'orange_romania.lex': file('example/cases/orange_romania.lex') }),
   'epd/epd.rex': run('mfotl', 'epd/epd.rex', { 'epd/epd.rex': file('example/e-privacy-directive/epd.rex'), 'epd/epd.lex': file('example/e-privacy-directive/epd.lex') }),
 };
 console.log('\n=== summary');

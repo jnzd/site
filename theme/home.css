@@ -1,8 +1,11 @@
 /* The landing page (lib/home.mjs, home.js): a poster, then the list of works.
-   Colours and fonts come from style.css. */
+   Colours and fonts come from style.css. lib/home.mjs puts both into the page
+   itself, without the parts of style.css the page has no use for. */
 .lp { --m: 1rem; --red: var(--accent); }
 .lp p, .lp h1, .lp h2, .lp h3, .lp fieldset, .lp ol { margin: 0; padding: 0; border: 0; min-width: 0; }
 .lp a { color: inherit; }
+/* These only draw marks; an italic one would make the browser fetch the italic font. */
+.lp i { font-style: normal; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lp :focus-visible, .lp label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 .lp label:has(:focus-visible) input { outline: 0; }
@@ -70,7 +73,7 @@
 @media (hover: hover) { .act:hover { background: var(--accent); } }
 .when { display: none; }
 .count { padding: .3rem 0 .6rem; }
-.tally { font-weight: 600; color: var(--strong); font-size: clamp(.8rem, 4vw, 1rem); line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tally { font-weight: 600; color: var(--strong); font-size: clamp(.8rem, 4vw, 1rem); line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; min-height: 1.3em; }
 .bar { height: 45px; }
 .reset { font: inherit; font-size: .95rem; background: none; border: 0; padding: 0 .3rem; min-height: 44px; color: var(--text); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .lp :is(.act, .reset)[hidden] { display: none; }
@@ -109,7 +112,7 @@ html:not(.js) :is(.side, .lead, .plot, .under, .count, .bar, .poster > canvas, .
   .rules label:hover { color: var(--accent); }
   .say { font-size: clamp(1.4rem, 1.6vw, 2.3rem); }
   .mean { font-size: clamp(.9rem, 1vw, 1.35rem); }
-  .lead { grid-area: 3 / 2; margin: 0 var(--m) 0 0; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 2rem; font-size: clamp(.9rem, 1vw, 1.35rem); }
+  .lead { grid-area: 3 / 2; margin: 0 var(--m) 0 0; font-size: clamp(.9rem, 1vw, 1.35rem); }
   .lead > * { font-size: inherit; padding: 0 !important; }
   .plot { grid-area: 4 / 2; margin: .5rem 0 0; height: auto; max-height: none; }
   .under { grid-area: 5 / 2; margin: 0 var(--m) 0 0 !important; }

@@ -184,6 +184,8 @@ strong { color: var(--strong); font-weight: 600; }
   background: var(--accent);
 }
 .post ol { padding-left: 1.6rem; }
+@counter-style paren-roman { system: extends lower-roman; prefix: "("; suffix: ") "; }
+.post ol[type="i"] { list-style-type: paren-roman; }
 .post ol > li { margin-bottom: 0.5rem; }
 .post ol > li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
 

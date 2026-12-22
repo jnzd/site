@@ -17,7 +17,6 @@
     "\\newtheorem{definition}{Definition}[chapter]",
     "\\newtheorem{lemma}{Lemma}[chapter]"
   ],
-  "sortCitations": true,
   "listingMathescape": true,
   "assets": "diagrams",
   "public": [
@@ -51,12 +50,12 @@
   ],
   "bibliographyOrder": [
     "Bartocci2018",
-    "Basin2017",
-    "Basin2016",
     "Basin2020",
+    "Basin2015",
     "Basin2015aggregations",
     "Basin2008",
-    "Basin2015",
+    "Basin2016",
+    "Basin2017",
     "git-monpoly-branch",
     "Chomicki1995",
     "curl",

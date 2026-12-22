@@ -31,6 +31,8 @@
     "label": "Lex paper · CCS ’26",
     "title": "Lex: Turning Laws into Enforceable Security Policies",
     "venue": "ACM CCS 2026",
+    "short": "Turning laws into security policies",
+    "text": "With François Hublet, Jakob Merane, Wei-En Hsieh, Srđan Krstić and David Basin",
     "url": "https://doi.org/10.1145/3830454.3846777"
   },
   "tikzFigures": [
@@ -91,9 +93,7 @@
       "short": "Thesis talk",
       "path": "lex-refinement/talk",
       "slides": "entries/lex-refinement/slides.pdf",
-      "heroVisual": "lex-refinement/hero-visual.html",
-      "thumbSlide": 27,
-      "thumbVisual": "lex-refinement/talk-thumb.html"
+      "heroVisual": "lex-refinement/hero-visual.html"
     },
     {
       "slug": "practical-work",
@@ -106,13 +106,16 @@
       "path": "lex/talk",
       "slides": "entries/lex/slides.pdf",
       "heroVisual": "lex/hero-visual.html",
-      "thumbSlide": 24,
-      "thumbVisual": "lex/hero-visual.html"
+      "home": {
+        "short": "Lex, a language for legal provisions",
+        "text": "The practical work that introduced Lex, a language for writing legal provisions as formal rules. A rule keeps the structure of the text, so the two can be read side by side."
+      }
     }
   ],
   "home": {
     "kind": "Master's thesis, ETH Zurich",
     "year": "2025",
-    "order": 2
+    "short": "Refining legal specifications in Lex",
+    "text": "A formalized law speaks of abstract events, and a real system has its own. Refinement adds a second file that fits the formalized law to one system."
   }
 }

@@ -110,7 +110,7 @@ function siteHeader(rootHref) {
 function fillTemplate(fill) {
   fill = { siteHeader: siteHeader(fill.root), siteName: site.name, ...fill };
   // One pass, so a "{{x}}" inside the content (LaTeX has them) is left alone.
-  return fs.readFileSync(at('theme/template.html'), 'utf8')
+  return fs.readFileSync(at('theme', fill.template || 'template.html'), 'utf8')
     .replace(/\{\{\{(\w+)\}\}\}|\{\{(\w+)\}\}/g, (_, raw, text) => (raw ? fill[raw] ?? '' : esc(fill[text] ?? '')));
 }
 
@@ -166,7 +166,7 @@ async function build() {
 
   // Links to the stylesheet and scripts carry a hash of their content, so a
   // browser fetches the new file after every change instead of a cached one.
-  const shared = ['style.css', 'theme.js', 'site.js', 'talk.js', 'slides.js', 'favicon.svg', 'apple-touch-icon.png'];
+  const shared = ['style.css', 'home.css', 'theme.js', 'site.js', 'home.js', 'talk.js', 'slides.js', 'favicon.svg', 'apple-touch-icon.png'];
   const hashOf = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
   const stamps = Object.fromEntries(shared.map((f) => [f, hashOf(at('theme', f))]));
   const entries = loadEntries();
@@ -199,7 +199,7 @@ async function build() {
     for (const d of entry.public || []) fs.cpSync(path.join(entry.dir, d), path.join(out, d), { recursive: true });
     const thesis = renderThesis(entry);
     write(entry.path, thesis.page);
-    cards.push({ entry, title: thesis.meta.title, date: thesis.meta.date, visual: entry.heroVisual ? fs.readFileSync(path.join(entry.dir, entry.heroVisual), 'utf8') : '' });
+    cards.push({ entry, title: thesis.meta.title });
     for (const talk of entry.talks || []) {
       write(talk.path, renderTalkPage(talk, entry, thesis));
       for (const f of talk.public || []) fs.cpSync(at('entries', f), path.join(dist, talk.path, path.basename(f)), { recursive: true });
@@ -216,8 +216,6 @@ async function build() {
       root: rootOf(entry.path + '/pdf'), stamp, archive: entry.pdfArchive,
     });
   }
-  // A talk card may show a web visual instead of a slide (thumbVisual, under entries/).
-  for (const { entry } of cards) for (const t of entry.talks || []) if (t.thumbVisual) t.thumbHtml = fs.readFileSync(at('entries', t.thumbVisual), 'utf8');
   write('', renderHome({ site, cards, fillTemplate, esc, rel }));
 
   for (const f of shared) fs.copyFileSync(at('theme', f), path.join(dist, f));

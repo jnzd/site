@@ -24,7 +24,7 @@ Requires Node 20+, `pandoc` and `pdftoppm` (poppler) on the PATH.
 | `lib/postprocess.mjs`    | Numbering, cross-references, citations, code highlighting, math (KaTeX) |
 | `lib/talk.mjs`           | Turns a talk (hand-written slide sections) into a page linked to its thesis |
 | `lib/slides.mjs`         | Shows a PDF (original slides, the thesis PDF) as a page of images |
-| `lib/home.mjs`           | The landing page, with `theme/home.html`, `home.css` and `home.js` (the field of emails) |
+| `lib/home.mjs`           | The landing page (its styles are put into the HTML), with `theme/home.html`, `home.css` and `home.js` (the field of emails) |
 | `site.json`              | Site name, intro text, custom domain (`cname`), `analyticsToken` |
 
 ## Pages

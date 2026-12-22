@@ -1,8 +1,11 @@
 /* The landing page (lib/home.mjs, home.js): a poster, then the list of works.
-   Colours and fonts come from style.css. */
+   Colours and fonts come from style.css. lib/home.mjs puts both into the page
+   itself, without the parts of style.css the page has no use for. */
 .lp { --m: 1rem; --red: var(--accent); }
 .lp p, .lp h1, .lp h2, .lp h3, .lp fieldset, .lp ol { margin: 0; padding: 0; border: 0; min-width: 0; }
 .lp a { color: inherit; }
+/* These only draw marks; an italic one would make the browser fetch the italic font. */
+.lp i { font-style: normal; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lp :focus-visible, .lp label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 .lp label:has(:focus-visible) input { outline: 0; }

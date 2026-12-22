@@ -337,11 +337,9 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const A = a.getBBox(), B = b.getBBox();
       const ha = el('rect', { x: A.x - 3, y: A.y - 1, width: A.width + 6, height: A.height + 2, rx: 3, class: 'hl' }, back);
       const hb = el('rect', { x: B.x - 3, y: B.y - 1, width: B.width + 6, height: B.height + 2, rx: 3, class: 'hl' }, back);
-      // The link leaves along the gap below the phrase's line, so it does not
-      // strike through the words after it, and curves between the two boxes.
-      const x1 = A.x - 3, y1 = A.y + A.height + 2, edge = 214, x2 = B.x - 4, y2 = B.y + B.height / 2;
-      const m = (edge + x2) / 2;
-      const p = el('path', { d: `M${x1} ${y1}H${edge}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`, class: 'link' }, links);
+      const x1 = A.x + A.width + 4, y1 = A.y + A.height / 2, x2 = B.x - 4, y2 = B.y + B.height / 2;
+      const m = (x1 + x2) / 2;
+      const p = el('path', { d: `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`, class: 'link' }, links);
       const len = p.getTotalLength();
       p.style.strokeDasharray = len;
       p.style.setProperty('--len', len);

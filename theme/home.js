@@ -1,36 +1,40 @@
-// The poster on the landing page. Every cell holds at most one event: a marketing email
-// (m), another email (t), an opt-in (g) or opt-out (w). Rows are people,
-// columns are days. The rule chosen on the page judges each email from the
-// events in its row; nothing about the verdicts is drawn by hand.
+// The poster on the landing page. Every cell holds at most one event: a
+// marketing email (m), an opt-in (g) or an opt-out (w). Rows are people, columns
+// are days. The rule chosen on the page judges each email from the events in its
+// row; nothing about the verdicts is drawn by hand. The visitor picks a cell, and
+// the buttons under the grid change what happens there.
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const poster = $('.poster'), cv = poster.querySelector('canvas'), ctx = cv.getContext('2d');
   const plot = $('.plot'), bar = $('.bar'), readout = $('.readout'), tally = $('.tally'), when = $('.when'), reset = $('.reset');
+  const [optButton, mailButton] = $$('.act');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const WINDOW = 10, WEEK = 7, MAXR = 60, MAXC = 72;
+  const WINDOW = 7, WEEK = 7, MAXC = 60;
+  const NAMES = 'Ana Ben Cleo Dan Eva Finn Gia Hugo Ida Jan Kim Leo Mia Noah Olga Pia Quin Ron Sia Tom Uma Vic Wen Yara'.split(' ');
 
   /* ---- The log ---- */
-  let seed = 11;
+  let seed = 4;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const log = new Map(), added = new Set();
+  const log = new Map();
   const id = (r, c) => r * MAXC + c;
-  const put = (r, c, k) => { const e = { r, c, k }; log.set(id(r, c), e); return e; };
+  const put = (r, c, k) => log.set(id(r, c), { r, c, k });
   {
     // The shop mails many people on the same few days, hence the vertical bands.
-    const campaign = Array.from({ length: MAXC }, () => (rnd() < 0.36 ? 0.55 + rnd() * 0.35 : 0.08));
-    for (let r = 0; r < MAXR; r++) {
+    const campaign = Array.from({ length: MAXC }, () => (rnd() < 0.4 ? 0.55 + rnd() * 0.35 : 0.08));
+    for (let r = 0; r < NAMES.length; r++) {
       const habit = rnd();
-      let on = false, next = habit < 0.24 ? Infinity : Math.floor(rnd() * 12);
+      let on = false, next = habit < 0.24 ? Infinity : Math.floor(rnd() * 7);
       for (let c = 0; c < MAXC; c++) {
         if (c >= next) {
           if (!on) { put(r, c, 'g'); on = true; next = habit < 0.5 ? Infinity : c + 4 + Math.floor(rnd() * 12); }
           else if (habit < 0.68) { put(r, c, 'g'); next = c + 5 + Math.floor(rnd() * 7); } // renews
           else { put(r, c, 'w'); on = false; next = c + 5 + Math.floor(rnd() * 14); }
         } else if (rnd() < campaign[c]) put(r, c, 'm');
-        else if (rnd() < 0.2) put(r, c, 't');
       }
     }
   }
+
+  const original = new Map(log);
 
   /* ---- The rules ---- */
   // (NOT opts_out) SINCE[0,w) opts_in, for one person at one day: the latest of
@@ -38,17 +42,17 @@
   function optedIn(row, day, w) {
     let last = null;
     for (const e of row) if (e.c <= day && (e.k === 'g' || e.k === 'w')) last = e;
-    if (!last) return { ok: false, why: 'no opt-in yet' };
+    if (!last) return { ok: false, why: 'hasn’t opted in' };
     if (last.k === 'w') return { ok: false, why: `opted out on day ${last.c + 1}` };
-    if (day - last.c >= w) return { ok: false, why: `the opt-in from day ${last.c + 1} is too old` };
+    if (day - last.c >= w) return { ok: false, why: `opted in on day ${last.c + 1}, which is too long ago` };
     return { ok: true, why: `opted in on day ${last.c + 1}` };
   }
   // The part of the past the new policy can still depend on: opt-ins and opt-outs
   // whose age on the first new day is within the window.
   const needed = (e, at) => e.c < at && e.c > at - WINDOW && (e.k === 'g' || e.k === 'w');
 
-  let R = 0, C = 0, P = 0, X = 0, Y = 0, W = 0, H = 0, rule = 0, at = 18;
-  let rows = [], verdict = new Map(), spans = [], fragment = [], past = 0;
+  let R = 0, C = 0, P = 0, X = 0, Y = 0, W = 0, H = 0, names = 0, rule = 0, at = 18;
+  let rows = [], state = [], verdict = new Map(), spans = [], fragment = [], past = 0;
 
   function judge() {
     rows = Array.from({ length: R }, () => []);
@@ -62,6 +66,7 @@
         const fresh = rule === 3 && c >= at;
         return optedIn(fresh ? kept : row, c, fresh ? WINDOW : Infinity);
       };
+      state[r] = holds;
       if (rule) for (let c = 0, s = -1; c <= C; c++) {
         const ok = c < C && holds(c).ok, cut = rule === 3 && c === at;
         if (s >= 0 && (!ok || cut)) { spans.push([r, s, c - 1, rule === 3 && s < at]); s = -1; }
@@ -69,8 +74,8 @@
       }
       let sent = -Infinity; // the last marketing email this person received
       for (const e of row) if (e.k === 'm') {
-        let v = rule ? holds(e.c) : { ok: true, why: 'there is no rule' };
-        if (rule === 2 && v.ok) { if (e.c - sent < WEEK) v = { ok: false, why: `the last one went out on day ${sent + 1}` }; else sent = e.c; }
+        let v = rule ? holds(e.c) : { ok: true };
+        if (rule === 2 && v.ok) { if (e.c - sent < WEEK) v = { ok: false, why: `already got one on day ${sent + 1}` }; else sent = e.c; }
         verdict.set(e, v);
       }
     });
@@ -78,9 +83,9 @@
   }
 
   /* ---- Drawing: each event is a sprite that eases to where its verdict puts it ---- */
-  const col = {};
+  const col = {}, sans = getComputedStyle(document.body).fontFamily;
   const sprites = new Map(); // event -> sprite; copies of re-read events use the key 'copy:id'
-  let intro = 0, raf = 0, lineA = 0, hover = null, keyCursor = false;
+  let intro = 0, raf = 0, lineA = 0, hover = null, sel = null, picked = false;
 
   function colours() {
     const s = getComputedStyle(document.documentElement);
@@ -110,7 +115,7 @@
     for (const s of sprites.values()) s.alive = false;
     const wait = (c) => (sweep ? (rule === 3 ? 0 : (c / C) * 750) : 0);
     for (const row of rows) for (const e of row) {
-      const home = { x: cx(e.c), y: cy(e.r), s: e.k === 'm' ? P * 0.37 : e.k === 't' ? P * 0.12 : P * 0.33, q: 0, h: 0, a: 1 };
+      const home = { x: cx(e.c), y: cy(e.r), s: e.k === 'm' ? P * 0.37 : P * 0.33, q: 0, h: 0, a: 1 };
       const v = verdict.get(e), stopped = v && !v.ok;
       if (stopped && rule !== 3) aim(e, e, { ...spot.get(e), h: 1 }, wait(e.c), { ...home, s: 0 });
       else {
@@ -156,13 +161,13 @@
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (!log.has(id(r, c))) ctx.fillRect(cx(c) - 0.75, cy(r) - 0.75, 1.5, 1.5);
     // where the opt-in holds, a line runs along the row
     ctx.fillStyle = css(col.strong, col.bg, 0.35);
-    for (const [r, a, b, old] of spans) { ctx.globalAlpha = lineA * (old ? 0.25 : 1); ctx.fillRect(cx(a), cy(r) - 0.5, cx(b) - cx(a) + P / 2, 1); }
+    for (const [r, a, b, old] of spans) { ctx.globalAlpha = lineA * (old ? 0.25 : 1); ctx.fillRect(cx(a), cy(r) - 1, cx(b) - cx(a) + P / 2, 2); }
     ctx.globalAlpha = 1;
     // the place a stopped email left
-    ctx.lineWidth = 1; ctx.strokeStyle = css(col.accent, col.bg, 0.3);
-    if (rule && rule !== 3) for (const [e, v] of verdict) if (!v.ok) { ctx.beginPath(); ctx.arc(cx(e.c), cy(e.r), P * 0.17, 0, 7); ctx.stroke(); }
+    ctx.lineWidth = 1.6; ctx.strokeStyle = css(col.accent, col.accent, 0);
+    if (rule && rule !== 3) for (const [e, v] of verdict) if (!v.ok) { ctx.beginPath(); ctx.arc(cx(e.c), cy(e.r), P * 0.27, 0, 7); ctx.stroke(); }
     for (const s of sprites.values()) {
-      ctx.globalAlpha = s.cur.a; ctx.fillStyle = css(s.e.k === 't' ? col.muted : col.strong, col.accent, s.cur.h); mark(s.e.k, s.cur);
+      ctx.globalAlpha = s.cur.a; ctx.fillStyle = css(col.strong, col.accent, s.cur.h); mark(s.e.k, s.cur);
     }
     ctx.globalAlpha = 1;
     if (rule === 3) {
@@ -170,23 +175,39 @@
       const l = X + (at - WINDOW + 1) * P; ctx.fillStyle = css(col.strong, col.strong, 0);
       const x0 = Math.max(X, l); ctx.fillRect(x0, Y + R * P + 3, X + at * P - x0, 3);
     }
-    if (hover) { ctx.strokeStyle = css(col.accent, col.accent, 0); ctx.lineWidth = keyCursor ? 2.5 : 1.5; ctx.strokeRect(X + hover.c * P, Y + hover.r * P, P, P); }
+    // whose row it is
+    ctx.textBaseline = 'middle';
+    for (let r = 0; r < R; r++) {
+      const on = sel && sel.r === r;
+      ctx.font = `${on ? 600 : 400} ${Math.min(17, Math.max(13, P * 0.46))}px ${sans}`;
+      ctx.fillStyle = css(on ? col.strong : col.muted, col.strong, 0); ctx.fillText(NAMES[r], X - names, cy(r) + 1);
+    }
+    ctx.strokeStyle = css(col.strong, col.strong, 0);
+    if (hover) { ctx.lineWidth = 1; ctx.strokeRect(X + hover.c * P + 0.5, Y + hover.r * P + 0.5, P - 1, P - 1); }
+    if (sel) { ctx.lineWidth = 2.5; ctx.strokeRect(X + sel.c * P, Y + sel.r * P, P, P); }
   }
 
   /* ---- Words ---- */
-  const names = { m: 'marketing email', t: 'ticket email', g: 'opts in', w: 'opts out' };
+  const many = (n) => `${n} ${n === 1 ? 'email' : 'emails'}`;
+  const bad = () => [...verdict].filter(([e, v]) => !v.ok && (rule !== 3 || e.c >= at)).length;
   function describe({ r, c }) {
-    const e = log.get(id(r, c)), who = `Day ${c + 1}, person ${r + 1}: `;
-    if (!e) return who + 'nothing yet.';
-    if (e.k === 't') return who + 'ticket email, the rule does not concern it.';
-    if (e.k !== 'm') return who + names[e.k] + (rule === 3 && c < at ? (needed(e, at) ? ', read again.' : ', too old to matter.') : '.');
-    const v = verdict.get(e);
-    return `${who}marketing email ${v.ok ? (rule === 3 ? 'is fine' : 'goes out') : rule === 3 ? 'is reported' : 'is stopped'}, ${v.why}.`;
+    const e = log.get(id(r, c)), who = NAMES[r], day = `Day ${c + 1}: `, out = rule === 3 ? 'reported' : 'stopped';
+    if (e && e.k !== 'm') return `${day}${who} opts ${e.k === 'g' ? 'in' : 'out'}.`;
+    if (!rule) return e ? `${day}an email goes to ${who}.` : `${day}nothing happens. Without a rule, every email to ${who} goes out.`;
+    if (e) { const v = verdict.get(e); return `${day}the email to ${who} is ${v.ok ? (rule === 3 ? 'allowed' : 'sent') : out}. ${who} ${v.why}.`; }
+    const v = state[r](c);
+    return `${day}${who} ${v.why}, so emails to ${who} are ${v.ok ? (rule === 2 ? 'sent, at most one a week' : rule === 3 ? 'allowed' : 'sent') : out}.`;
   }
-  function say() {
-    const bad = [...verdict].filter(([e, v]) => !v.ok && (rule !== 3 || e.c >= at)).length, all = verdict.size;
-    tally.textContent = rule === 0 ? `${all} marketing emails, none stopped` : rule === 3 ? `${fragment.length} of ${past} past events re-read, ${bad} violations` : `${bad} of ${all} marketing emails stopped`;
-    readout.textContent = hover ? describe(hover) : 'The data is made up. Pick an email to see why it was stopped, or an empty spot to add one.';
+  function say(news) {
+    const b = bad(), all = verdict.size;
+    tally.textContent = rule === 0 ? `${all} marketing emails, none stopped` : rule === 3 ? `${fragment.length} of ${past} past events re-read, ${b} violations` : `${b} of ${all} marketing emails stopped`;
+    if (!sel) return;
+    const e = log.get(id(sel.r, sel.c)), who = NAMES[sel.r];
+    readout.textContent = news || describe(sel);
+    optButton.textContent = e ? 'Remove this' : state[sel.r](sel.c).ok ? `${who} opts out` : `${who} opts in`;
+    optButton.dataset.k = e ? '' : state[sel.r](sel.c).ok ? 'w' : 'g';
+    mailButton.textContent = `Send ${who} an email`; mailButton.hidden = !!e;
+    reset.hidden = log.size === original.size && [...log].every(([k, v]) => original.get(k) === v);
   }
 
   /* ---- Controls ---- */
@@ -194,48 +215,54 @@
     rule = n; poster.dataset.rule = n;
     $$('[name=rule]').forEach((i) => { i.checked = +i.value === n; });
     $$('[data-says]').forEach((d) => d.classList.toggle('on', +d.dataset.says === n));
+    if (!picked) sel = firstPick();
     layout(sweep);
   }
   $$('[name=rule]').forEach((i) => i.addEventListener('change', () => { clearTimeout(intro); setRule(+i.value); }));
   $$('[data-rule].work-rule').forEach((a) => a.addEventListener('click', () => { clearTimeout(intro); setRule(+a.dataset.rule); }));
   when.addEventListener('input', () => { at = +when.value; layout(false); });
 
-  const brush = () => $('[name=brush]:checked').value;
-  function add(cell, inspect) {
-    hover = cell;
-    if (!log.has(id(cell.r, cell.c))) { put(cell.r, cell.c, brush()); added.add(id(cell.r, cell.c)); reset.disabled = false; layout(false); } else if (inspect) { say(); kick(); }
+  // Change the picked cell, then say what that did to the emails.
+  function change(k) {
+    picked = true;
+    const { r, c } = sel, old = log.get(id(r, c)), before = bad();
+    if (k) put(r, c, k); else log.delete(id(r, c));
+    layout(false);
+    if (k === 'm') return;
+    const d = bad() - before, n = many(Math.abs(d)), more = d > 0;
+    if (!k && old.k === 'm') return say(`Day ${c + 1}: the email to ${NAMES[r]} is gone.`);
+    const did = k ? `opts ${k === 'g' ? 'in' : 'out'}` : `no longer opts ${old.k === 'g' ? 'in' : 'out'}`;
+    say(`Day ${c + 1}: ${NAMES[r]} ${did}. ${!d ? 'No email changes.' : rule === 3 ? `${Math.abs(d)} ${more ? 'more' : 'fewer'} ${Math.abs(d) === 1 ? 'email' : 'emails'} reported.` : `${n} ${Math.abs(d) === 1 ? 'is' : 'are'} now ${more ? 'stopped' : 'sent'}.`}`);
   }
-  reset.addEventListener('click', () => { for (const k of added) log.delete(k); added.clear(); reset.disabled = true; hover = null; layout(false); plot.focus({ preventScroll: true }); });
+  optButton.addEventListener('click', () => change(optButton.dataset.k));
+  mailButton.addEventListener('click', () => change('m'));
+  reset.addEventListener('click', () => { log.clear(); for (const [k, e] of original) log.set(k, e); layout(false); optButton.focus({ preventScroll: true }); });
 
   const cellAt = (ev) => {
-    const b = plot.getBoundingClientRect(), o = poster.getBoundingClientRect();
-    const c = Math.floor((ev.clientX - o.left - X) / P), r = Math.floor((ev.clientY - o.top - Y) / P);
-    return b.width && r >= 0 && c >= 0 && r < R && c < C ? { r, c } : null;
+    const o = poster.getBoundingClientRect(), c = Math.floor((ev.clientX - o.left - X) / P), r = Math.floor((ev.clientY - o.top - Y) / P);
+    return r >= 0 && r < R && c < C ? { r, c: Math.max(0, c) } : null;
   };
-  // touch-action is pan-y: a vertical swipe scrolls the page (and cancels the
-  // pointer), a sideways drag draws along the days, a tap adds on release.
-  let down = null;
-  plot.addEventListener('pointerdown', (ev) => { if (ev.button) return; keyCursor = false; down = { x: ev.clientX, y: ev.clientY, cell: cellAt(ev), drew: false }; });
+  const pick = (cell) => { sel = cell; picked = true; say(); kick(); };
+  plot.addEventListener('click', (ev) => { const cell = cellAt(ev); if (cell) pick(cell); });
   plot.addEventListener('pointermove', (ev) => {
+    if (ev.pointerType !== 'mouse') return;
     const cell = cellAt(ev);
-    if (!down) { if (ev.pointerType === 'mouse' && (cell?.r !== hover?.r || cell?.c !== hover?.c)) { hover = cell; keyCursor = false; say(); kick(); } return; }
-    const dx = Math.abs(ev.clientX - down.x), dy = Math.abs(ev.clientY - down.y);
-    if (!down.drew && (Math.hypot(dx, dy) < 7 || (ev.pointerType === 'touch' && dx < 2 * dy))) return;
-    if (!down.drew) { down.drew = true; plot.setPointerCapture(ev.pointerId); if (down.cell) add(down.cell); }
-    const p = hover || cell; if (!cell || !p) return;
-    const n = Math.max(Math.abs(cell.c - p.c), Math.abs(cell.r - p.r), 1);
-    for (let i = 1; i <= n; i++) add({ r: Math.round(p.r + ((cell.r - p.r) * i) / n), c: Math.round(p.c + ((cell.c - p.c) * i) / n) });
-    say();
+    if (cell?.r !== hover?.r || cell?.c !== hover?.c) { hover = cell; kick(); }
   });
-  plot.addEventListener('pointerup', (ev) => { const cell = cellAt(ev); if (down && !down.drew && cell) add(cell, true); down = null; });
-  plot.addEventListener('pointercancel', () => { down = null; });
-  plot.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && !down) { hover = null; say(); kick(); } });
+  plot.addEventListener('pointerleave', () => { if (hover) { hover = null; kick(); } });
   plot.addEventListener('keydown', (ev) => {
     const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[ev.key];
-    if (d) { keyCursor = true; hover = hover ? { r: Math.min(R - 1, Math.max(0, hover.r + d[0])), c: Math.min(C - 1, Math.max(0, hover.c + d[1])) } : { r: 0, c: 0 }; say(); kick(); ev.preventDefault(); }
-    else if ((ev.key === 'Enter' || ev.key === ' ') && hover) { add(hover, true); ev.preventDefault(); }
+    if (d) { pick({ r: Math.min(R - 1, Math.max(0, sel.r + d[0])), c: Math.min(C - 1, Math.max(0, sel.c + d[1])) }); ev.preventDefault(); }
   });
-  plot.addEventListener('blur', () => { if (keyCursor) { hover = null; keyCursor = false; say(); kick(); } });
+
+  // Until the visitor picks a spot: someone who never opts in, just before their
+  // first email (or before the rule changes), so the first button has an effect.
+  function firstPick() {
+    const never = rows.filter((row) => row.length && row.every((e) => e.k === 'm')).sort((a, b) => b.length - a.length)[0] || rows[0];
+    const { r, c } = never[0] || { r: 0, c: 0 };
+    if (rule === 3) for (let d = at - 1; d > at - WINDOW; d--) if (!log.has(id(r, d))) return { r, c: d };
+    return { r, c: Math.max(0, c - 1) };
+  }
 
   /* ---- Size and theme ---- */
   function size() {
@@ -244,11 +271,15 @@
     W = o.width; H = o.height; plot.h = b.height;
     const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * d); cv.height = Math.round(H * d);
     const oldC = C;
-    C = Math.min(MAXC, Math.round(b.width / (W < 700 ? 19.5 : 23))); P = b.width / C; R = Math.min(MAXR, Math.floor(b.height / P));
-    X = b.left - o.left; Y = b.top - o.top;
+    names = W < 700 ? 50 : 66;
+    C = Math.min(MAXC, Math.round((b.width - names) / (W < 700 ? 23 : Math.max(29, W / 50)))); P = (b.width - names) / C; R = Math.min(NAMES.length, Math.floor(b.height / P));
+    X = b.left - o.left + names; Y = b.top - o.top;
     $('.last').textContent = `Day ${C}`; when.max = C - 1; if (C !== oldC) at = Math.round(C * 0.6);
-    when.value = at; when.style.setProperty('--p', P + 'px'); hover = null;
-    sprites.clear(); setRule(rule, false);
+    when.value = at; hover = null;
+    const under = $('.under');
+    for (const [k, v] of [['--p', P + 'px'], ['--n', C - 3], ['--x', X + o.left - under.getBoundingClientRect().left + 'px']]) under.style.setProperty(k, v);
+    if (sel && (sel.r >= R || sel.c >= C)) picked = false;
+    sprites.clear(); judge(); setRule(rule, false);
     for (const s of sprites.values()) s.cur = { ...s.to }, s.from = { ...s.to };
     draw();
   }
@@ -256,6 +287,7 @@
   const first = +($('[name=rule]:checked')?.value ?? 1);
   colours(); size();
   new ResizeObserver(size).observe(poster);
+  document.fonts?.ready.then(draw);
   new MutationObserver(recolour).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', recolour);
   // Start with every email in place, then let the first rule run over the days once.

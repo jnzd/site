@@ -30,7 +30,7 @@
   "subtitle": "A REST-based wrapper that combines the MonPoly runtime monitor with the time series database QuestDB, for logging and monitoring events over the network and changing the monitored policy",
   "institution": "ETH Zurich",
   "pdf": "pdf/",
-  "thesisPdf": "main.pdf",
+  "thesisPdf": "entries/monpoly-logging/thesis.pdf",
   "heroVisual": "hero-visual.html",
   "scripts": [
     "art.js"

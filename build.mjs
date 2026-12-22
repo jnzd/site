@@ -210,7 +210,8 @@ async function build() {
       });
     }
     if (entry.thesisPdf) await renderSlides({
-      pdf: path.join(at(entry.source), entry.thesisPdf), out: path.join(out, 'pdf'), kind: 'page',
+      // From the thesis repo, or a copy under entries/ (without the signed declaration page).
+      pdf: entry.thesisPdf.startsWith('entries/') ? at(entry.thesisPdf) : path.join(at(entry.source), entry.thesisPdf), out: path.join(out, 'pdf'), kind: 'page',
       title: `${thesis.meta.title} · PDF`, label: 'Thesis (PDF)', back: '../', backLabel: 'Web version',
       root: rootOf(entry.path + '/pdf'), stamp, archive: entry.pdfArchive,
     });

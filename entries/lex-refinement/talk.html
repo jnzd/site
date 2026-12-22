@@ -142,7 +142,7 @@
     <tr><td>Eventually</td><td>$\Eventually_I \phi$</td><td class="rule-left">Once</td><td>$\Once_I \phi$</td></tr>
   </table>
   </div>
-  <p class="notes">See <a data-thesis="section:mfotl"></a>. The <a href="../practical-work/">practical-work talk</a> introduces Lex and its type system in more depth.</p>
+  <p class="notes">See <a data-thesis="section:mfotl"></a>. The <a href="../../lex/talk/">practical-work talk</a> introduces Lex and its type system in more depth.</p>
 </section>
 
 <section class="slide" id="section-labels" data-slide="15">
@@ -456,17 +456,20 @@
   weakened, under conditions:</p>
   <ul>
     <li><strong>Strengthening</strong>: the constituted event is emitted <em>less
-    often</em>. Allowed if the event is <em>anti-monotonic</em>: an extra occurrence
-    cannot make a trace more compliant.</li>
+    often</em>. Allowed if the event is <em>monotonic</em>: an extra occurrence cannot
+    make a compliant trace non-compliant.</li>
     <li><strong>Weakening</strong>: the constituted event is emitted <em>more often</em>.
-    Allowed if the event is <em>monotonic</em>: an extra occurrence cannot make a trace
-    less compliant.</li>
+    Allowed if the event is <em>anti-monotonic</em>: an extra occurrence cannot make a
+    non-compliant trace compliant.</li>
   </ul>
-  <p class="notes">Under monotonicity, missing events do not change compliance; under
-  anti-monotonicity, extra events do not. An event that is both does not affect
+  <p class="notes">If a trace complies under the new definition, it must also comply
+  under the old one. Strengthening leaves out occurrences the old definition had;
+  monotonicity means that adding them back cannot break compliance. Weakening is the
+  mirror image. An event that is both does not affect
   compliance at all (for example, one the formula never uses), and one that is neither
   matters both ways (a policy requiring it to occur exactly once). The rules are in
-  <a data-thesis="fig:cre-monotonicity-rules">{n} in the thesis</a>.</p>
+  <a data-thesis="fig:cre-monotonicity-rules">{n} in the thesis</a>.
+  The original slide had the two conditions swapped.</p>
 </section>
 
 <section class="slide" id="refinement-of-refinement" data-slide="29">

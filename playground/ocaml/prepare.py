@@ -28,23 +28,28 @@ with open(os.path.join(out, "dune-project"), "w") as f:
 with open(os.path.join(out, "dune"), "w") as f:
     f.write("(env (_ (flags (:standard -w -a))))\n")
 
-def patch(path, old, new, count=1):
+def patch(path, old, new, count=1, optional=False):
     p = os.path.join(out, path)
     s = open(p).read()
     if old not in s:
+        if optional:
+            return
         sys.exit(f"prepare.py: patch target not found in {path}: {old[:60]!r}")
     s = s.replace(old, new, count)
     open(p, "w").write(s)
 
 # Libraries with C stubs that the browser build cannot use.
 patch("src/dune", " core_unix core_unix.sys_unix", "")
-patch("MFOTL_lib/dune", " pyml", "")
+patch("src/dune", " core_unix.filename_unix", "", optional=True)
+patch("MFOTL_lib/dune", " pyml", "", optional=True)
 
 # File lookups and assets: plain Stdlib calls on js_of_ocaml's in-memory files.
 patch("src/modules.ml",
       "Sys_unix.is_file_exn ~follow_symlinks:false (Filename.concat prefix filename)",
       "Stdlib.Sys.file_exists (Filename.concat prefix filename)")
-patch("src/doc.ml", "Filename.dirname ((Sys.get_argv ()).(0))", '"."', count=2)
+patch("src/doc.ml", "Filename.dirname ((Sys.get_argv ()).(0))", '"."', count=2, optional=True)
+# Cases resolve precedent paths with realpath (Unix); plain paths are enough here.
+patch("src/case.ml", "Filename_unix.realpath f", "f", optional=True)
 
 # Lexdoc readings fill a docstring's {placeholders} with the event's
 # arguments, and Lex stops with Not_found_s (List.Assoc.find_exn) when a

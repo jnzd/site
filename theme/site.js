@@ -19,21 +19,24 @@
   let pos = [];   // each tick's position on the rail, 0..1
   let shownCurrent = -2, passedUpTo = -1, visible = null;
 
+  // Measures everything first and writes afterwards, so the browser lays the
+  // page out at most once per call.
   function layout() {
-    start = post.getBoundingClientRect().top + window.scrollY;
+    const box = post.getBoundingClientRect(), sy = window.scrollY;
+    start = box.top + sy;
     // (Not offsetHeight: it leaves out the zoom that wide screens put on <main>.)
-    span = Math.max(1, post.getBoundingClientRect().height - window.innerHeight * 0.5);
-    tops = sections.map((s) => s.getBoundingClientRect().top + window.scrollY);
+    span = Math.max(1, box.height - window.innerHeight * 0.5);
+    tops = sections.map((s) => s.getBoundingClientRect().top + sy);
     pos = tops.map((t) => Math.min(1, Math.max(0, (t - start) / span)));
-    links.forEach((a, i) => { a.style.top = (pos[i] * 100) + '%'; });
-    railH = rail ? rail.getBoundingClientRect().height : 0;
+    const railBox = rail && rail.getBoundingClientRect();
+    railH = rail ? railBox.height : 0;
     // Free margin between the text column and the labels, for the trail.
     if (rail) {
-      const cs = getComputedStyle(post);
-      const textRight = post.getBoundingClientRect().right - parseFloat(cs.paddingRight);
-      const labelRight = rail.getBoundingClientRect().left - 14 - 9;
+      const textRight = box.right - parseFloat(getComputedStyle(post).paddingRight);
+      const labelRight = railBox.left - 14 - 9;
       rail.style.setProperty('--room', Math.max(56, labelRight - textRight - 24) + 'px');
     }
+    links.forEach((a, i) => { a.style.top = (pos[i] * 100) + '%'; });
     passedUpTo = -1;
     links.forEach((a) => a.classList.remove('passed'));
     shownCurrent = -2;
@@ -142,25 +145,35 @@
     requestAnimationFrame(() => { queued = false; update(); });
   }, { passive: true });
   window.addEventListener('resize', layout);
-  window.addEventListener('load', layout);
-  if (document.fonts) document.fonts.ready.then(layout);
-  // Images that load late and slides that change size move the headings too.
-  if ('ResizeObserver' in window) new ResizeObserver(layout).observe(post);
-  layout();
+  // Fonts and images that load late and slides that change size move the
+  // headings. The observer also reports once at the start, right after the
+  // browser's own layout, when measuring costs nothing extra.
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(layout);
+    for (const el of [post, document.querySelector('.hero')]) if (el) ro.observe(el);
+  } else {
+    window.addEventListener('load', layout);
+    layout();
+  }
 })();
 
 // Sideways-scrolling boxes (wide formulas, code, tables) fade out on each edge
 // that has more content beyond it, so it is clear they continue.
 (() => {
-  const boxes = document.querySelectorAll('.table-scroll, .katex-display, pre, ol.algorithm-lines');
-  function mark(el) {
+  const boxes = [...document.querySelectorAll('.table-scroll, .katex-display, pre, ol.algorithm-lines')];
+  function moreOf(el) {
     const max = el.scrollWidth - el.clientWidth;
     const left = el.scrollLeft > 1;
     const right = max > 1 && el.scrollLeft < max - 1;
-    const more = left && right ? 'both' : left ? 'left' : right ? 'right' : '';
+    return left && right ? 'both' : left ? 'left' : right ? 'right' : '';
+  }
+  function set(el, more) {
+    if ((el.dataset.more || '') === more) return;
     if (more) el.dataset.more = more; else delete el.dataset.more;
   }
-  const markAll = () => boxes.forEach(mark);
+  const mark = (el) => set(el, moreOf(el));
+  // All boxes are measured before any is changed.
+  const markAll = () => boxes.map(moreOf).forEach((more, i) => set(boxes[i], more));
   boxes.forEach((el) => el.addEventListener('scroll', () => mark(el), { passive: true }));
   window.addEventListener('resize', markAll);
   window.addEventListener('load', markAll);

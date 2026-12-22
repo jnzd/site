@@ -56,7 +56,7 @@ function renderThesis(entry) {
   const referenceLinks = Object.fromEntries(Object.entries(entry.referenceLinks || {})
     .map(([k, links]) => [k, links.map((l) => ({ ...l, url: siteLink(entry.path, l.url) }))]));
   const { html, toc, warnings } = postprocess(raw, {
-    state, macros, figuresDir: from('figures'), tikzFiles: entry.tikzFigures || [],
+    state, macros, sourceDir: src, figuresDir: from('figures'), tikzFiles: entry.tikzFigures || [],
     bibliographyOrder: entry.bibliographyOrder || [],
     referenceLinks,
     referenceUpdates: entry.referenceUpdates || {},

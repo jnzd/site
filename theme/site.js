@@ -307,7 +307,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Law text, with the phrases that map to the rule marked by their pair number.
   const law = [
     [['Personal data shall be']],
-    [['processed', 0], [' lawfully', 1], [',']],
+    [['processed', 0], [' '], ['lawfully', 1], [',']],
     [['fairly', 2], [' and in a']],
     [['transparent', 3], [' manner in']],
     [['relation to the data subject.']],

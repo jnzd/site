@@ -2,6 +2,8 @@
 // on a fixed 16:9 stage scaled to the window. Arrow keys, space and page keys move (on touch screens: swipe, or tap the right or left side); Esc leaves
 // and returns to the slide in the article. ?present opens a page in it.
 (() => {
+  // Usually done already, right after the first paint (deck.js).
+  document.body.classList.remove('loading');
   const slides = [document.querySelector('.hero'), ...document.querySelectorAll('.slide')];
   const start = document.querySelector('[data-present]');
   if (!start || slides.length < 2) return;
@@ -146,14 +148,11 @@
 
   // Deck view: on a wide window every slide is shown as a card the width of the
   // stage, zoomed to fit the page; narrower windows get the slides as plain text.
+  // (The page already chose one while loading, see deck.js.)
   const content = slides.slice(1);
   function deck() {
     if (presenting()) return;
-    // Wider than the stage on big windows, but always a whole card in view.
-    const z = Math.min(1.4, (window.innerWidth - 200) / STAGE_W, (window.innerHeight - 150) / STAGE_H);
-    const on = (window.innerWidth - 200) / STAGE_W >= 0.75 && z >= 0.6;
-    document.body.classList.toggle('deck', on);
-    document.documentElement.style.setProperty('--deck-z', z.toFixed(4));
+    window.sizeDeck(); // deck.js, inline in the page
     // Cards (and the title) grow taller rather than shrink their content: no zoom outside present mode.
     slides.forEach((s) => { s.style.removeProperty('--fit'); [...s.children].forEach((c) => { c.style.zoom = ''; }); });
   }

@@ -176,9 +176,9 @@ body.presenting .motion-toggle { display: none; }
 .post h2:first-child { margin-top: 0; }
 
 /* Its own stacking context: otherwise Chrome walks the whole article again for
-   every frame of the title animation. (Not on talks: their present bar sits in
-   .post and has to stay above the site header.) */
-body.thesis .post { isolation: isolate; }
+   every frame of the title animation. (The present bar of a talk is outside
+   .post, so it stays above the slide.) */
+.post { isolation: isolate; }
 
 /* Section numbers hang in the left margin. */
 .post h2[data-num]::before, .post h3[data-num]::before, .post h4[data-num]::before {
@@ -681,6 +681,9 @@ body.presenting .slide.current [data-more] { -webkit-mask-image: none; mask-imag
 /* Deck view: each slide is a card, centred on the page, with its number,
    a button to present from it, and the reader's notes underneath. */
 .slide-frame { margin: 3rem 0; }
+/* Only for the first paint (deck.js). Kept for good, it makes
+   scrolling uneven: each slide is then laid out as it comes into view. */
+body.loading .slide-frame { content-visibility: auto; contain-intrinsic-size: auto 600px; }
 .slide-box { position: relative; }
 .slide-notes { display: flex; gap: 1rem; align-items: baseline; margin-top: 0.75rem; }
 .slide-no { font: 0.72rem var(--mono); color: var(--faint); flex: none; }

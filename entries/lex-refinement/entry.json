@@ -10,7 +10,7 @@
   ],
   "assets": "assets",
   "textMacros": [
-    "\\newcommand{\\Lex}{Lex}",
+    "\\newcommand{\\Lex}{Lex\\xspace}",
     "\\newcommand{\\Let}{\\textbf{let}}",
     "\\newcommand{\\IIn}{\\textbf{in}}",
     "\\newcommand{\\Case}{\\textbf{case}}",

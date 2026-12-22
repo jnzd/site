@@ -12,6 +12,8 @@
     if (!v || !v.build || v.build === meta.content) return;
     const key = 'reloaded-for-' + v.build + location.pathname;
     if (sessionStorage.getItem(key)) return;
+    // Not in the middle of a presentation: the next check comes on the next visit to the tab.
+    if (document.fullscreenElement || document.body.classList.contains('presenting')) return;
     sessionStorage.setItem(key, '1');
     location.reload();
   }).catch(() => {});
@@ -47,6 +49,16 @@
     render();
   });
   render();
+  // The choice may change while this page is not looking: in another tab, or on
+  // a later page before the Back button brings this one back as it was.
+  const sync = () => {
+    let t = null;
+    try { t = localStorage.getItem('theme'); } catch { return; }
+    if (t) root.dataset.theme = t; else delete root.dataset.theme;
+    render();
+  };
+  window.addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
+  window.addEventListener('storage', (e) => { if (e.key === 'theme' || e.key === null) sync(); });
   // The header gets a background once the page has scrolled.
   // Scrolling down hides it (once past the top of the page); scrolling up brings it back.
   let lastY = window.scrollY;

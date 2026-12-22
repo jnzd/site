@@ -109,9 +109,9 @@ function siteHeader(rootHref) {
 
 function fillTemplate(fill) {
   fill = { siteHeader: siteHeader(fill.root), siteName: site.name, ...fill };
+  // One pass, so a "{{x}}" inside the content (LaTeX has them) is left alone.
   return fs.readFileSync(at('theme/template.html'), 'utf8')
-    .replace(/\{\{\{(\w+)\}\}\}/g, (_, k) => fill[k] ?? '')
-    .replace(/\{\{(\w+)\}\}/g, (_, k) => esc(fill[k] ?? ''));
+    .replace(/\{\{\{(\w+)\}\}\}|\{\{(\w+)\}\}/g, (_, raw, text) => (raw ? fill[raw] ?? '' : esc(fill[text] ?? '')));
 }
 
 // Every chapter, section and subsection gets a tick (long, medium, short);
@@ -167,20 +167,24 @@ async function build() {
   // Links to the stylesheet and scripts carry a hash of their content, so a
   // browser fetches the new file after every change instead of a cached one.
   const shared = ['style.css', 'theme.js', 'site.js', 'talk.js', 'slides.js', 'favicon.svg', 'apple-touch-icon.png'];
-  const stamps = Object.fromEntries(shared.map((f) => [f, crypto.createHash('sha256').update(fs.readFileSync(at('theme', f))).digest('hex').slice(0, 10)]));
+  const hashOf = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
+  const stamps = Object.fromEntries(shared.map((f) => [f, hashOf(at('theme', f))]));
+  const entries = loadEntries();
+  // So do the entries' own scripts, wherever a page links them from.
+  for (const e of entries) for (const f of e.public || []) if (f.endsWith('.js')) stamps[f] = hashOf(path.join(e.dir, f));
+  const stamped = new RegExp(`(href|src)="((?:[\\w.-]+/)*)(${Object.keys(stamps).map((f) => f.replace(/\./g, '\\.')).join('|')})"`, 'g');
   // Every build gets an id; pages carry it and theme.js compares it with
   // version.json, so a page the browser kept from an older build reloads itself.
   const buildId = Date.now().toString(36);
   fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ build: buildId }) + '\n');
   // Cloudflare Web Analytics (no cookies), on every page, when site.json names a token.
   const beacon = site.analyticsToken ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${site.analyticsToken}"}'></script>\n` : '';
-  const stamp = (html) => html.replace('</body>', beacon + '</body>').replace('<head>', `<head>\n<meta name="build" content="${buildId}">`).replace(/(href|src)="((?:\.\.\/)*)(style\.css|theme\.js|site\.js|talk\.js|slides\.js|favicon\.svg)"/g, (_, attr, r, f) => `${attr}="${r}${f}?v=${stamps[f]}"`);
+  const stamp = (html) => html.replace('</body>', beacon + '</body>').replace('<head>', `<head>\n<meta name="build" content="${buildId}">`).replace(stamped, (_, attr, r, f) => `${attr}="${r}${f}?v=${stamps[f]}"`);
   const write = (p, html) => {
     fs.mkdirSync(path.join(dist, p), { recursive: true });
     fs.writeFileSync(path.join(dist, p, 'index.html'), stamp(html));
   };
 
-  const entries = loadEntries();
   const cards = [];
   for (const entry of entries.filter((e) => e.type === 'thesis')) {
     const out = path.join(dist, entry.path);

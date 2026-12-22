@@ -23,6 +23,7 @@
   "institution": "ETH Zurich",
   "pdf": "pdf/",
   "thesisPdf": "entries/lex-refinement/thesis.pdf",
+  "errata": "errata.html",
   "pdfArchive": {
     "label": "ETH Research Collection",
     "url": "https://www.research-collection.ethz.ch/server/api/core/bitstreams/c7094a51-2753-4824-b1bc-6ba6cfc578af/content"

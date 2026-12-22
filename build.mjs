@@ -181,13 +181,14 @@ function renderErrataPage(entry, thesis) {
     thesisIds: thesis.ids, thesisLabels: thesis.labels, figuresDir: path.join(entry.dir, 'figures'), thesisHref: '../',
   });
   for (const w of warnings) console.warn(`warning (${from}):`, w);
+  for (const s of toc) s.num = ''; // its headings name the thesis's own chapters
   return fillTemplate({
     lang: 'en', title: 'Errata', subtitle: thesis.meta.title, description: `Known mistakes in “${thesis.meta.title}”, with corrections`,
     author: thesis.meta.author, institution: entry.institution, date: thesis.meta.date,
     byline: `<span class="author">${esc(thesis.meta.author)}</span><span>${esc([thesis.meta.thesistype, entry.institution].filter(Boolean).join(', '))}</span>`,
     actions: `<a class="button primary" href="../">${icon('book')}Read the thesis</a>`
       + (entry.pdf ? `<a class="button" href="../${esc(entry.pdf)}">${icon('pdf')}Read the PDF</a>` : ''),
-    rail: renderRail(toc), railAttrs: 'aria-label="Sections"', content: html, root: rootOf(from), bodyClass: 'thesis errata',
+    rail: renderRail(toc), railAttrs: 'aria-label="Sections"', content: html.replace(/ data-num="\d+"/g, ''), root: rootOf(from), bodyClass: 'thesis errata',
   });
 }
 

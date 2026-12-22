@@ -33,6 +33,7 @@ Requires Node 20+, `pandoc` and `pdftoppm` (poppler) on the PATH.
 |--------------------------|-----------------------------------------------------------------|
 | `/`                      | `lib/home.mjs`, `site.json`                                     |
 | `/lex-refinement/`       | Master's thesis: `content/msc-thesis`, `entries/lex-refinement/` |
+| `/lex-refinement/errata/` | `entries/lex-refinement/errata.html`                          |
 | `/lex-refinement/talk/`  | `entries/lex-refinement/talk.html`                              |
 | `/lex/talk/`             | Practical-work talk: `entries/lex/talk.html`                    |
 | `/monpoly-logging/`      | Bachelor's thesis: `content/bsc-thesis`, `entries/monpoly-logging/` |

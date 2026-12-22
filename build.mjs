@@ -149,6 +149,7 @@ function renderTalkPage(talk, entry, thesis) {
     byline, people: '', actions, rail: renderRail(toc),
     heroVisual: talk.heroVisual ? fs.readFileSync(at('entries', talk.heroVisual), 'utf8') : '', content: html,
     root: r, bodyClass: 'talk',
+    bodyStart: `<script>\n${fs.readFileSync(at('theme/deck.js'), 'utf8')}</script>`,
     scripts: [`${r}talk.js`, ...(talk.scripts || [])].map((s) => `<script src="${esc(s)}" defer></script>`).join('\n'),
   });
 }

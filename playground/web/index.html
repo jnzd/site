@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lex playground</title>
+<meta name="description" content="Write Lex, a language for legal rules, and compile it to temporal logic in your browser.">
+<!-- z3-solver uses threads, so it needs SharedArrayBuffer and thus COOP/COEP
+     headers. GitHub Pages cannot send them; this service worker adds them
+     (and reloads the page once). Lex itself does not need them. -->
+<script src="coi-serviceworker.js"></script>
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<!-- theme.css is the site's fonts and colours (theme/style.css), copied by assemble.mjs. -->
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="playground.css">
+<script src="theme.js" defer></script>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site"><a class="site-name" href="https://degelo.dev/">degelo.dev</a><span class="crumb">Lex playground</span></nav>
+
+<header class="intro">
+  <h1>Lex playground</h1>
+  <p>Lex turns legal provisions into rules a computer can enforce. Write Lex and see it compiled as you
+  type, to metric first-order temporal logic (MFOTL) and to Lexdoc, a readable version of the program.
+  Everything runs in your browser: the Lex compiler, and Z3 for checking refinements (<code>.rex</code> files),
+  which loads the first time one needs it (about 9&nbsp;MB).</p>
+</header>
+
+<!-- Phones: one section at a time, chosen with these tabs, which stay on top;
+     Run is a round button at the bottom. Hidden on wider screens. -->
+<nav class="jump" id="jump" aria-label="Sections">
+  <a href="#source-pane" data-for="source-pane">Source</a>
+  <a href="#output-pane" data-for="output-pane">Output<span class="jump-state" aria-hidden="true"></span></a>
+  <a href="#lexdoc" data-for="lexdoc">Lexdoc<span class="jump-state" aria-hidden="true"></span></a>
+  <button id="run-mini" class="button primary" disabled aria-label="Run">
+    <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>Run</button>
+</nav>
+
+<main class="workbench">
+  <section class="pane editor" id="source-pane">
+    <div class="bar">
+      <label class="field"><span>Example</span><select id="example"></select></label>
+      <button id="reset" class="icon-button" type="button" disabled title="Undo your changes to this example" aria-label="Reset the example">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v3.5h3.5M3.4 6.2A5 5 0 1 1 3 9.5"/></svg></button>
+      <button id="share" class="icon-button labelled" type="button" title="Copy a link to this program" aria-label="Share">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5 9.5 6.5M7 4.5l1.2-1.2a2.8 2.8 0 0 1 4 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 0 1-4-4L5 7.5"/></svg><span>Share</span></button>
+      <button id="ref-open" class="icon-button labelled" type="button" title="Lex syntax at a glance" aria-label="Reference" aria-haspopup="dialog">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3c2-.8 3.8-.6 5.5.6v10c-1.7-1.2-3.5-1.4-5.5-.6zM13.5 3c-2-.8-3.8-.6-5.5.6v10c1.7-1.2 3.5-1.4 5.5-.6z"/></svg><span>Reference</span></button>
+      <button id="run" class="button primary" disabled title="Run (Ctrl+Enter)">
+        <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>Run</button>
+    </div>
+    <div class="frame">
+      <div class="tabs-row"><div class="tabs" id="tabs" role="tablist"></div>
+        <label class="vim-toggle" title="Vim key bindings (:w runs Lex)"><input type="checkbox" id="vim"> Vim</label></div>
+      <div id="source" class="source"></div>
+      <div id="stack-src" class="stack" hidden></div>
+    </div>
+  </section>
+  <section class="pane output" id="output-pane">
+    <div class="bar">
+      <span id="status" class="status" role="status">Loading Lex…</span>
+    </div>
+    <div id="warnings" class="warnings" aria-label="Warnings" hidden></div>
+    <div class="frame">
+      <!-- One tab per file Lex writes (name.sig, name.mfotl, as lex -o name
+           does), or its errors. On phones: the same, one after another. -->
+      <div class="tabs-row"><div class="tabs" id="out-tabs" role="tablist"><span class="pane-title">MFOTL</span></div>
+        <div class="doc-tools" id="out-tools" hidden>
+          <button class="icon-button" id="out-copy" title="Copy this file" aria-label="Copy">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"/></svg></button>
+          <button class="icon-button" id="out-download" title="Download this file" aria-label="Download">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4.5 7 8 10.5 11.5 7M2 12.5V14.5h12v-2"/></svg></button>
+        </div></div>
+      <pre id="output"></pre>
+      <div id="stack-out" class="stack" hidden></div>
+    </div>
+    <details id="smt" hidden><summary>SMT-LIB queries sent to Z3</summary><div id="smt-list"></div></details>
+    <details id="lexlog" hidden><summary>Lex's debug output</summary><pre id="lexlog-text"></pre></details>
+  </section>
+</main>
+
+<section class="lexdoc-section" id="lexdoc" aria-label="Lexdoc">
+  <div class="frame">
+    <div class="tabs-row"><div class="tabs"><span class="pane-title">Lexdoc</span></div>
+        <div class="doc-tools" id="doc-tools">
+          <select id="docstyle" aria-label="Lexdoc style" title="Lexdoc style">
+            <option value="site">Site style</option><option value="statute">Statute style</option><option value="lexdoc">Original style</option></select>
+          <button class="icon-button" id="doc-open" title="Open Lexdoc full-size in a new tab" aria-label="Open full-size">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2h5v5M14 2 7.5 8.5M12 9.5V14H2V4h4.5"/></svg></button>
+          <button class="icon-button" id="doc-print" title="Print, or save as PDF" aria-label="Print or save as PDF">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6V1.5h8V6M4 12H2V6h12v6h-2M4 9.5h8v5H4z"/></svg></button>
+          <button class="icon-button" id="doc-download" title="Download as a standalone HTML file" aria-label="Download HTML">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4.5 7 8 10.5 11.5 7M2 12.5V14.5h12v-2"/></svg></button>
+        </div>
+    </div>
+    <p id="doc-empty" class="doc-empty">Run Lex to see its Lexdoc here: the program as a document, each declaration and rule next to its reading.</p>
+    <iframe id="doc" title="Lexdoc output" hidden></iframe>
+  </div>
+</section>
+
+<dialog id="ref" class="ref" aria-labelledby="ref-title">
+  <div class="ref-head">
+    <h2 id="ref-title">Lex reference</h2>
+    <input id="ref-search" type="search" placeholder="Search" aria-label="Search the reference" autocomplete="off">
+    <button id="ref-close" class="icon-button" type="button" aria-label="Close" title="Close (Esc)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+  </div>
+  <div class="ref-body" id="ref-body"></div>
+</dialog>
+
+<footer class="site-footer">
+  <span><a href="https://github.com/francois-hublet/lex">Lex source</a>, compiled for the browser with js_of_ocaml and wasm_of_ocaml</span>
+  <span class="shortcut"><kbd class="mod">Ctrl</kbd>&thinsp;+&thinsp;<kbd>Enter</kbd> runs</span>
+</footer>
+<script src="lexdoc/save.js"></script>
+<script src="editor.js"></script>
+<script src="playground.js"></script>
+</body>
+</html>

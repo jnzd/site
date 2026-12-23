@@ -101,17 +101,17 @@
     if (calm.matches) s.cur = { ...to };
   }
 
-  // x,y position; s half size; q squareness 0..1; h how vermilion; a opacity.
+  // x,y position; s half size; h how vermilion; a opacity.
   function layout(sweep) {
     judge();
     const pile = rule === 3 ? fragment : rule ? [...verdict].filter(([, v]) => !v.ok).map(([e]) => e).sort((a, b) => a.c - b.c || a.r - b.r) : [];
-    const box = bar.getBoundingClientRect(), top = box.top - poster.getBoundingClientRect().top, bh = box.height;
-    let n = 1; while (Math.floor(W / (bh / n)) * n < pile.length) n++;
-    const q = bh / n, spot = new Map(pile.map((e, i) => [e, { x: (Math.floor(i / n) + 0.5) * q, y: top + (i % n + 0.5) * q, s: rule === 3 ? q * 0.33 : q / 2 - 0.5, q: 1, a: 1 }]));
+    const box = bar.getBoundingClientRect(), top = box.top - poster.getBoundingClientRect().top, bh = box.height, left = tally.getBoundingClientRect().left - box.left;
+    let n = 1; while (Math.floor((W - left) / (bh / n)) * n < pile.length) n++;
+    const q = bh / n, spot = new Map(pile.map((e, i) => [e, { x: left + (Math.floor(i / n) + (rule === 3 ? 0.27 : 0.4)) * q, y: top + (i % n + 0.5) * q, s: q * (rule === 3 ? 0.27 : 0.4), a: 1 }]));
     for (const s of sprites.values()) s.alive = false;
     const wait = (c) => (sweep ? (rule === 3 ? 0 : (c / C) * 600) : 0);
     for (const row of rows) for (const e of row) {
-      const home = { x: cx(e.c), y: cy(e.r), s: e.k === 'm' ? P * 0.31 : P * 0.27, q: 0, h: 0, a: 1 };
+      const home = { x: cx(e.c), y: cy(e.r), s: e.k === 'm' ? P * 0.31 : P * 0.27, h: 0, a: 1 };
       const v = verdict.get(e), stopped = v && !v.ok;
       if (stopped && rule !== 3) aim(e, e, { ...spot.get(e), h: 1 }, wait(e.c), { ...home, s: 0 });
       else {
@@ -122,7 +122,7 @@
       if (rule === 3 && needed(e, at)) aim('copy:' + id(e.r, e.c), e, { ...spot.get(e), h: 0 }, sweep ? 250 + (e.c - at + WINDOW) * 35 : 0, { ...home, a: 0 });
     }
     for (const [k, s] of sprites) if (!s.alive) {
-      if (typeof k === 'string') { aim(k, s.e, { x: cx(s.e.c), y: cy(s.e.r), s: P * 0.27, q: 0, h: 0, a: 0 }, 0); s.dead = true; } else sprites.delete(k);
+      if (typeof k === 'string') { aim(k, s.e, { x: cx(s.e.c), y: cy(s.e.r), s: P * 0.27, h: 0, a: 0 }, 0); s.dead = true; } else sprites.delete(k);
     } else s.dead = false;
     say(); resting = false; kick();
   }
@@ -143,12 +143,11 @@
   }
 
   function mark(k, p) {
-    const { x, y, s, q } = p; if (s <= 0) return;
+    const { x, y, s } = p; if (s <= 0) return;
     if (k === 'g' || k === 'w') {
       const w = Math.max(1.6, s * 0.36);
       ctx.fillRect(x - s, y - w / 2, 2 * s, w); if (k === 'g') ctx.fillRect(x - w / 2, y - s, w, 2 * s);
-    } else if (q > 0.98) ctx.fillRect(x - s, y - s, 2 * s, 2 * s);
-    else { ctx.beginPath(); if (q > 0.02 && ctx.roundRect) ctx.roundRect(x - s, y - s, 2 * s, 2 * s, s * (1 - q)); else ctx.arc(x, y, s, 0, 7); ctx.fill(); }
+    } else { ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill(); }
   }
 
   function draw(busy) {
@@ -168,18 +167,24 @@
       ctx.fillStyle = css(on ? col.strong : col.muted); ctx.fillText(NAMES[r], X - names, cy(r) + 1);
     }
     ctx.strokeStyle = css(col.strong);
-    if (hover) { ctx.lineWidth = 1; ctx.strokeRect(X + hover.c * P + 0.5, Y + hover.r * P + 0.5, P - 1, P - 1); }
-    if (sel) { ctx.lineWidth = 2.5; ctx.strokeRect(X + sel.c * P, Y + sel.r * P, P, P); }
+    const ring = ({ r, c }, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.arc(cx(c), cy(r), P * 0.46, 0, 7); ctx.stroke(); };
+    if (hover) ring(hover, 1);
+    if (sel) ring(sel, 2);
   }
 
   function drawField() {
     const strong = css(col.strong), accent = css(col.accent);
-    // One box a day, darker while the opt-in holds.
-    const gap = Math.max(1, P / 32), box = (r, c) => ctx.fillRect(X + c * P + gap, Y + r * P + gap, P - 2 * gap, P - 2 * gap);
+    // One disc a day; while the opt-in holds, a band runs through the days.
+    const dot = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
     ctx.fillStyle = css(col.bg, col.strong, 0.07);
-    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) box(r, c);
-    ctx.fillStyle = css(col.bg, col.strong, 0.19);
-    for (const [r, a, b, old] of spans) { ctx.globalAlpha = lineA * (old ? 0.35 : 1); for (let c = a; c <= b; c++) box(r, c); }
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) dot(cx(c), cy(r), P * 0.42);
+    const band = css(col.bg, col.strong, 0.17), h = P * 0.42;
+    for (const [r, a, b, old] of spans) {
+      ctx.globalAlpha = lineA; ctx.fillStyle = old ? css(col.bg, col.strong, 0.1) : band;
+      ctx.beginPath(); ctx.arc(cx(a), cy(r), h, Math.PI / 2, Math.PI * 1.5); ctx.arc(cx(b), cy(r), h, -Math.PI / 2, Math.PI / 2); ctx.fill();
+      ctx.fillStyle = css(col.bg, col.strong, 0.4);
+      for (let c = a; c <= b; c++) if (!log.has(id(r, c))) dot(cx(c), cy(r), Math.max(1, P / 36));
+    }
     ctx.globalAlpha = 1;
     // the place a stopped email left
     ctx.lineWidth = Math.max(1.6, P / 24); ctx.strokeStyle = accent;
@@ -216,6 +221,7 @@
     optButton.textContent = e ? 'Remove this' : state[sel.r](sel.c).ok ? `${who} opts out` : `${who} opts in`;
     optButton.dataset.k = e ? '' : state[sel.r](sel.c).ok ? 'w' : 'g';
     mailButton.textContent = `Send ${who} an email`; mailButton.hidden = !!e;
+    optButton.dataset.mark = e ? 'x' : optButton.dataset.k;
     reset.hidden = log.size === original.size && [...log].every(([k, v]) => original.get(k) === v);
   }
 

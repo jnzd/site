@@ -1,7 +1,7 @@
 /* The landing page (lib/home.mjs, home.js): a poster, then the list of works.
    Colours and fonts come from style.css. lib/home.mjs puts both into the page
    itself, without the parts of style.css the page has no use for. */
-.lp { --m: 1rem; --red: var(--accent); }
+.lp { --m: 1rem; --red: var(--accent); --rule-line: color-mix(in srgb, var(--strong) 22%, var(--bg)); }
 .lp p, .lp h1, .lp h2, .lp h3, .lp fieldset, .lp ol { margin: 0; padding: 0; border: 0; min-width: 0; }
 .lp a { color: inherit; }
 /* These only draw marks; an italic one would make the browser fetch the italic font. */
@@ -35,10 +35,12 @@
 .ix-title, .ix-short { color: var(--muted); font-size: .85rem; text-wrap: pretty; }
 .index a > .ix-title { display: none; }
 
-.rules { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: 1rem !important; }
-.rules label { position: relative; cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 .8rem; border: 2px solid var(--strong); color: var(--strong); font-weight: 600; font-size: 1rem; white-space: nowrap; }
+/* A ring by each rule, filled for the chosen one, like the days in the grid. */
+.rules { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; margin-top: .9rem !important; }
+.rules label { position: relative; cursor: pointer; min-height: 46px; display: flex; align-items: center; gap: .7rem; border-top: 1px solid var(--rule-line); color: var(--strong); font-size: 1.05rem; white-space: nowrap; }
 .rules input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
-.rules label:has(:checked) { background: var(--strong); color: var(--bg); }
+.rules span::before { content: ""; display: inline-block; vertical-align: -.16em; margin-right: .65em; width: 1em; height: 1em; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--muted); transition: border-width .15s, border-color .15s; }
+.rules label:has(:checked) span::before { border: .32em solid var(--strong); }
 .says { display: grid; margin-top: .8rem; }
 .says > div { grid-area: 1 / 1; visibility: hidden; }
 .says > .on { visibility: visible; }
@@ -59,7 +61,7 @@
 .plot { --names: 3.4rem; --cell: calc((100vw - 2 * var(--m) - var(--names)) / 10); height: calc(5 * var(--cell)); padding-left: var(--names); margin: .5rem var(--m) 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .under { position: relative; }
 .days { display: flex; justify-content: space-between; height: 2rem; align-items: center; font-size: .8rem; color: var(--muted); padding-left: var(--x, 0) !important; width: calc(var(--x, 0px) + var(--w, 100%)); box-sizing: border-box; }
-.k-on.k-on { width: 15px; height: 15px; border-radius: 0; background: color-mix(in srgb, var(--strong) 19%, var(--bg)); }
+.k-on.k-on { width: 24px; height: 13px; border-radius: 9px; background: color-mix(in srgb, var(--strong) 17%, var(--bg)); }
 .k-sent { background: var(--strong); }
 .k-stop { border: 1.6px solid var(--red); } .k-bad { background: var(--red); }
 .poster[data-rule="0"] .key span:not([data-in*="0"]), .poster[data-rule="1"] .key span:not([data-in*="1"]),
@@ -67,8 +69,14 @@
 /* The picked spot: what happens there, and what the visitor can do about it. */
 .readout { font-size: 1.15rem; line-height: 1.35; font-weight: 600; min-height: 2.7em; color: var(--strong); }
 .acts { display: flex; flex-wrap: wrap; gap: .6rem; padding: .5rem 0 .6rem; }
-.act { font: inherit; font-weight: 600; font-size: .95rem; min-height: 44px; padding: 0 .9rem; border: 0; border-radius: 0; background: var(--strong); color: var(--bg); cursor: pointer; }
-@media (hover: hover) { .rules label:not(:has(:checked)):hover { border-color: var(--accent); color: var(--accent); } .act:hover { background: var(--accent); } }
+/* Each button carries the mark it puts into the grid. */
+.act { font: inherit; font-size: 1rem; min-height: 44px; padding: 0 1.15rem 0 .95rem; display: inline-flex; align-items: center; gap: .6rem; border: 1.5px solid var(--muted); border-radius: 99px; background: none; color: var(--strong); cursor: pointer; transition: border-color .15s, background .15s; }
+.act::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--strong); }
+.act[data-mark="g"]::before { border-radius: 0; background: linear-gradient(var(--strong) 0 0) center / 100% 2.5px no-repeat, linear-gradient(var(--strong) 0 0) center / 2.5px 100% no-repeat; }
+.act[data-mark="w"]::before { border-radius: 0; background: linear-gradient(var(--strong) 0 0) center / 100% 2.5px no-repeat; }
+.act[data-mark="x"] { padding-left: 1.15rem; } .act[data-mark="x"]::before { display: none; }
+.act:active { background: color-mix(in srgb, var(--strong) 12%, var(--bg)); }
+@media (hover: hover) { .act:hover { border-color: var(--strong); background: color-mix(in srgb, var(--strong) 7%, var(--bg)); } .rules label:not(:has(:checked)):hover span::before { border-color: var(--strong); border-width: 3px; } }
 .when { display: none; }
 .count { padding: .3rem 0 .6rem; }
 .tally { font-weight: 600; color: var(--strong); font-size: clamp(.8rem, 4vw, 1rem); line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; min-height: 1.3em; }
@@ -89,8 +97,8 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .count, .bar, .poster > can
 
 /* The rule-change slider sits under the field, its thumb on the line. */
 [data-rule="3"] .when { display: block; position: absolute; left: calc(var(--x) + 2 * var(--p) - 22px); width: calc(var(--n) * var(--p) + 44px); top: -4px; height: 44px; margin: 0; appearance: none; background: none; touch-action: pan-y; cursor: ew-resize; }
-.when::-webkit-slider-thumb { appearance: none; width: 44px; height: 32px; background: conic-gradient(from 0deg, var(--red) 0 0) center / 26px 26px no-repeat; border: 0; border-radius: 0; }
-.when::-moz-range-thumb { width: 44px; height: 32px; background: linear-gradient(var(--red), var(--red)) center / 26px 26px no-repeat; border: 0; border-radius: 0; }
+.when::-webkit-slider-thumb { appearance: none; width: 44px; height: 32px; background: radial-gradient(circle, var(--red) 13px, transparent 13.5px); border: 0; border-radius: 0; }
+.when::-moz-range-thumb { width: 44px; height: 32px; background: radial-gradient(circle, var(--red) 13px, transparent 13.5px); border: 0; border-radius: 0; }
 
 /* ---- Desktop: name and introduction, the works across, rules left, field
    bleeding off the right edge, the stopped emails along the foot ---- */
@@ -107,9 +115,10 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .count, .bar, .poster > can
   .index a > .ix-title { display: block; grid-column: 1 / -1; font-size: clamp(.85rem, .95vw, 1.25rem); }
   .index a > .ix-short { display: none; }
   .side { grid-area: 4 / 1 / 7 / 2; display: flex; flex-direction: column; gap: .8rem; margin: 0 2rem 0 var(--m) !important; }
-  .rules { grid-template-columns: 1fr 1fr; gap: .6rem; margin: 0 !important; }
+  .rules { grid-template-columns: 1fr; margin: 0 !important; }
   .says { margin-top: .4rem; }
-  .rules label { font-size: clamp(1rem, 1.15vw, 1.6rem); min-height: max(44px, 3.4vw); }
+  .rules label { font-size: clamp(1.1rem, 1.25vw, 1.8rem); min-height: max(42px, 2.9vw); }
+  .rules label:last-of-type { border-bottom: 1px solid var(--rule-line); }
   .say { font-size: clamp(1rem, 1.1vw, 1.5rem); }
   .mean { font-size: clamp(.9rem, 1vw, 1.35rem); }
   .lead { grid-area: 3 / 1 / 4 / -1; margin: .4rem var(--m) 1.6rem; }

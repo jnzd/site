@@ -15,16 +15,17 @@
 @font-face { font-family: "Plex Sans fallback"; font-weight: 600; font-style: normal; src: local("Arial Bold"), local("Roboto Bold"), local("Liberation Sans Bold"); size-adjust: 96.4%; ascent-override: 106.33%; descent-override: 28.53%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+2010-2026; }
 
 /* ---- Theme: change these to restyle the whole site ----
-   Ink & vermilion: black, white and greys with a single vermilion accent for
-   the page. Code and figures keep the report's colours (pink keywords, green
+   Ink, vermilion and sand: black, white and greys. Vermilion (--accent) is for
+   what stands out: the current chapter, a blocked email, whatever is pointed at.
+   Sand (--sand) is for the quiet marks: links, definitions, the timeline. Code and figures keep the report's colours (pink keywords, green
    operators, purple strings, blue names). */
 :root {
-  --bg: #0a0a0a;
+  --bg: #161412;
   --text: #ececec;
   --strong: #ffffff;
   --muted: #8c8c8c;
   --faint: #4a4a4a;
-  --line: #222222;
+  --line: #2c2825;
   --accent: #ff6a3d;
   /* code and figure colours as in the report (and the site's first theme) */
   --tok-kw: #f08fc0;
@@ -34,10 +35,10 @@
   --tok-fn: #7aa7ff;
   --warm-gold: #f7bd45;
   --warm-rose: #ff9fb2;
-  --warm-clay: #cf9d6e;
+  --sand: #cba47c;
   --fig-blue: #7aa7ff;
   --fig-purple: #d58cf0;
-  --panel: #141414;
+  --panel: #1f1c1a;
   --column: 40rem;
   --sans: "IBM Plex Sans", "Plex Sans fallback", "Helvetica Neue", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -60,7 +61,7 @@
     --tok-fn: #1f4fd0;
     --warm-gold: #8a5f00;
     --warm-rose: #b3264f;
-    --warm-clay: #7a4b22;
+    --sand: #7a4b22;
     --fig-blue: #1f4fd0;
     --fig-purple: #8a1fb0;
     --panel: #f1f1f1;
@@ -82,7 +83,7 @@
   --tok-fn: #1f4fd0;
   --warm-gold: #8a5f00;
   --warm-rose: #b3264f;
-  --warm-clay: #7a4b22;
+  --sand: #7a4b22;
   --fig-blue: #1f4fd0;
   --fig-purple: #8a1fb0;
   --panel: #f1f1f1;
@@ -99,13 +100,13 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--strong); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 strong { color: var(--strong); font-weight: 600; }
 /* In running text a link needs more than its colour to stand out. */
 /* (Every page with an article: theses and talks.) */
-.post a { text-decoration: underline 1px color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
-.post a:hover { text-decoration-color: currentColor; }
+.post a { color: var(--sand); text-decoration: underline 1px color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
+.post a:hover { color: var(--accent); text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 :is(h1, h2, h3, h4):focus { outline: none; }
 /* For screen readers only. */
@@ -120,9 +121,9 @@ strong { color: var(--strong); font-weight: 600; }
 .hero { position: relative; padding: 6.5rem 1rem 5rem; }
 .hero-entry { position: relative; padding-left: 2rem; }
 .hero-entry::before { content: ""; position: absolute; left: 6px; top: 0.35rem; bottom: -5rem; width: 1.5px; background: linear-gradient(color-mix(in srgb, var(--strong) 22%, var(--bg)) 85%, transparent); }
-.hero-entry::after { content: ""; position: absolute; left: 0; top: 0.28rem; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--accent); background: var(--bg); }
+.hero-entry::after { content: ""; position: absolute; left: 0; top: 0.28rem; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--sand); background: var(--bg); }
 .hero p { margin: 0; }
-.hero-year { font-weight: 600; font-size: 1.15rem; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hero-year { font-weight: 600; font-size: 1.15rem; line-height: 1.2; color: var(--strong); font-variant-numeric: tabular-nums; }
 .hero-kind { padding-top: 0.3rem; }
 .hero h1 { font-size: clamp(1.7rem, 7.2vw, 2.3rem); line-height: 1.15; letter-spacing: -0.015em; font-weight: 400; color: var(--strong); max-width: 22em; margin: 0.3rem 0 0.8rem; text-wrap: balance; }
 .hero .subtitle { font-size: 1.15rem; color: var(--muted); max-width: 34em; margin: 0 0 1.2rem; text-wrap: pretty; }
@@ -175,7 +176,7 @@ strong { color: var(--strong); font-weight: 600; }
 .same-1 { color: var(--accent); }
 .same-2 { color: var(--warm-gold); }
 .same-3 { color: var(--warm-rose); }
-.same-4 { color: var(--warm-clay); }
+.same-4 { color: var(--sand); }
 .pair:has(.same-1:hover) b:not(.same-1), .pair:has(.same-2:hover) b:not(.same-2), .pair:has(.same-3:hover) b:not(.same-3), .pair:has(.same-4:hover) b:not(.same-4) { opacity: 0.35; }
 .pair dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem 1.4rem; margin: 0; line-height: 1.6; }
 .pair dt { margin: 0; }
@@ -238,7 +239,7 @@ body.presenting .motion-toggle { display: none; }
   top: 0.62em;
   width: 5px;
   height: 5px;
-  background: var(--accent);
+  background: var(--sand);
 }
 .post ol { padding-left: 1.6rem; }
 @counter-style paren-roman { system: extends lower-roman; prefix: "("; suffix: ") "; }
@@ -268,8 +269,8 @@ pre {
 .katex-display > .katex > .katex-html > .tag { position: relative; margin-left: 2em; }
 
 /* ---- Theorems, definitions and proofs ---- */
-.thm { margin: 1.75rem 0; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 2px solid var(--accent); }
-.thm > p:first-child > strong:first-child { font: 0.78rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.thm { margin: 1.75rem 0; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 2px solid var(--sand); }
+.thm > p:first-child > strong:first-child { font: 0.78rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sand); }
 .thm em { font-style: normal; color: var(--strong); font-weight: 600; }
 .thm > :last-child, .proof-block > :last-child { margin-bottom: 0; }
 .proof-block { margin: 1.75rem 0; padding-left: 1.1rem; border-left: 2px solid var(--line); color: var(--muted); font-size: 0.95rem; }
@@ -289,8 +290,6 @@ pre.listing .line { counter-increment: line; }
 pre.listing .line::before { content: counter(line); content: counter(line) / ""; display: inline-block; width: 2.6rem; padding-right: 1rem; text-align: right; color: var(--faint); user-select: none; }
 figure.algorithm { background: var(--panel); border-radius: 6px; padding: 1rem 1.2rem; }
 figure.algorithm figcaption { margin: 0 0 0.8rem; }
-/* The accent alone is a little too light on the grey panel. */
-figure.algorithm a { color: color-mix(in srgb, var(--accent) 88%, var(--strong)); }
 ol.algorithm-lines { margin: 0; padding-left: 1.8rem; font-size: 0.88rem; overflow-x: auto; }
 ol.algorithm-lines > li { margin: 0 0 0.3rem; padding-left: 0.4rem; }
 ol.algorithm-lines > li::marker { font: 0.72rem var(--mono); color: var(--muted); }
@@ -417,7 +416,7 @@ a.ref { font-variant-numeric: tabular-nums; }
   width: 1.5px;
   background: color-mix(in srgb, var(--strong) 22%, var(--bg));
 }
-.rail::after { background: var(--accent); transform: scaleY(var(--p, 0)); transform-origin: top; will-change: transform; }
+.rail::after { background: var(--sand); transform: scaleY(var(--p, 0)); transform-origin: top; will-change: transform; }
 .rail a { display: flex; align-items: center; justify-content: flex-end; height: min(2.2rem, 6vh); color: var(--muted); font-size: 0.85rem; text-decoration: none; }
 .rail a::after {
   content: "";
@@ -429,8 +428,8 @@ a.ref { font-variant-numeric: tabular-nums; }
   border: 2px solid var(--faint);
   background: var(--bg);
 }
-.rail a.passed::after { border-color: var(--accent); }
-.rail a.now::after { background: var(--accent); }
+.rail a.passed::after { border-color: var(--sand); }
+.rail a.now::after { border-color: var(--accent); background: var(--accent); }
 .rail a.now { color: var(--strong); }
 .rail a:hover { color: var(--accent); }
 /* The names cover a figure or text that reaches this far. */
@@ -478,7 +477,7 @@ a.ref { font-variant-numeric: tabular-nums; }
     --tok-fn: #1f4fd0;
     --warm-gold: #8a5f00;
     --warm-rose: #b3264f;
-    --warm-clay: #7a4b22;
+    --sand: #7a4b22;
     --fig-blue: #1f4fd0;
     --fig-purple: #8a1fb0;
     --panel: #f1f1f1;
@@ -540,7 +539,7 @@ button.button { font-family: inherit; background: none; cursor: pointer; line-he
 .talk .slide + .slide:not(.part) { margin-top: 0; }
 .talk .post h3 { margin-top: 4rem; }
 .thesis-link::before { content: "\2192\00a0"; }
-var { font-style: normal; font-family: var(--mono); font-size: 0.88em; color: var(--accent); }
+var { font-style: normal; font-family: var(--mono); font-size: 0.88em; color: var(--sand); }
 
 /* Blocks that may grow past the text column, up to the window edges. */
 .lexdoc, .side-by-side, .derivations { width: min(56rem, calc(100vw - 3rem)); position: relative; left: 50%; transform: translateX(-50%); }
@@ -560,7 +559,7 @@ var { font-style: normal; font-family: var(--mono); font-size: 0.88em; color: va
 .post .label-path > li::before { display: none; }
 .label-path > li:nth-child(2) { --d: 1; } .label-path > li:nth-child(3) { --d: 2; } .label-path > li:nth-child(4) { --d: 3; }
 .label-path > li:nth-child(5) { --d: 4; } .label-path > li:nth-child(6) { --d: 5; } .label-path > li:nth-child(7) { --d: 6; }
-.lvl { color: var(--accent); }
+.lvl { color: var(--sand); }
 
 /* A mock-up of Lex's generated HTML documentation. */
 .lexdoc { margin: 2rem 0; border: 1px solid var(--line); border-radius: 6px; font-size: 0.9rem; }

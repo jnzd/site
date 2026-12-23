@@ -47,7 +47,7 @@
 @media (max-width: 21.5rem) { .lp { --names: 2.9rem; } } /* keeps a day 24px wide */
 /* A hand that taps on a day: the days can be clicked. It stays, still, until the grid is used. */
 .tap { position: absolute; pointer-events: none; color: var(--strong); }
-.tap::before { content: ""; position: absolute; inset: 4%; border: 2px solid var(--accent); border-radius: 50%; }
+.tap::before { content: ""; position: absolute; inset: 4%; border: 2px solid var(--strong); border-radius: 50%; }
 .lp .tap .icon { position: absolute; left: 30%; top: 38%; width: 82%; height: 82%; margin: 0; }
 .tap .icon path { fill: var(--bg); stroke-width: 1.1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -113,8 +113,8 @@ html:not(.js) :is(.side, .lead, .key, .days, .plot, .tap, .under, .poster > canv
 .work { position: relative; padding: 0 0 3.5rem 2rem; }
 .work::before { content: ""; position: absolute; left: 6px; top: .35rem; bottom: -.35rem; width: 1.5px; background: var(--rule-line); }
 .work:last-child::before { bottom: 3.5rem; }
-.work::after { content: ""; position: absolute; left: 0; top: .28rem; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--red); background: var(--bg); }
-.work-year { font-weight: 600; font-size: 1.15rem; line-height: 1.2; color: var(--red); font-variant-numeric: tabular-nums; }
+.work::after { content: ""; position: absolute; left: 0; top: .28rem; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--sand); background: var(--bg); }
+.work-year { font-weight: 600; font-size: 1.15rem; line-height: 1.2; color: var(--strong); font-variant-numeric: tabular-nums; }
 .work-kind { padding-top: .3rem !important; }
 .work h3 { font-size: clamp(1.3rem, 5.6vw, 1.6rem); line-height: 1.2; letter-spacing: -.012em; font-weight: 400; color: var(--strong); padding: .2rem 0 .5rem; hyphens: manual; text-wrap: balance; }
 .work h3 a:hover { color: var(--accent); text-decoration: none; }

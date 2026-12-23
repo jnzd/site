@@ -1,19 +1,24 @@
 # Builds Lex for the browser (js_of_ocaml and wasm_of_ocaml), smoke-tests it
 # under Node with Z3 (z3-solver, Wasm) and tests the assembled playground in
-# Chrome. On claude/** branches it publishes the preview; on main it publishes
-# the release that the site's deploy (deploy.yml) puts at /lex/playground/,
-# and starts that deploy.
+# Chrome. Only the playground's own branch (PLAYGROUND_BRANCH) publishes the
+# preview and commits screenshots; on main it publishes the release that the
+# site's deploy (deploy.yml) puts at /lex/playground/, and starts that deploy.
+# Pushes to other branches don't start it (merging main into them would look
+# like a playground change); run it by hand there to test only.
 name: Lex playground
 
 on:
   push:
-    branches: ['claude/**', main]
+    branches: [claude/project-thread-t72wbq, main]
     paths: ['playground/**', '.github/workflows/lex-playground.yml']
   workflow_dispatch:
 
 permissions:
-  contents: write  # to publish the release, and commit review screenshots to claude/** branches
+  contents: write  # to publish the release, and commit review screenshots to the playground branch
   actions: write   # to start the site's deploy after a release (main only)
+
+env:
+  PLAYGROUND_BRANCH: refs/heads/claude/project-thread-t72wbq
 
 concurrency:
   group: lex-playground-${{ github.ref }}
@@ -133,7 +138,7 @@ jobs:
       # (lex-playground-preview.jnzd.workers.dev) serves with the
       # COOP/COEP headers Z3 needs. Nothing on degelo.dev changes.
       - name: Publish preview files
-        if: startsWith(github.ref, 'refs/heads/claude/')
+        if: github.ref == env.PLAYGROUND_BRANCH
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: lex-playground-preview
@@ -163,7 +168,7 @@ jobs:
           gh workflow run deploy.yml --ref main
 
       - name: Browser test of the preview link
-        if: startsWith(github.ref, 'refs/heads/claude/')
+        if: github.ref == env.PLAYGROUND_BRANCH
         continue-on-error: true
         working-directory: playground
         run: |
@@ -176,7 +181,7 @@ jobs:
         run: node test/layout.mjs /usr/bin/google-chrome
 
       - name: Screenshots
-        if: startsWith(github.ref, 'refs/heads/claude/')
+        if: github.ref == env.PLAYGROUND_BRANCH
         working-directory: playground
         run: |
           node test/screenshots.mjs /usr/bin/google-chrome screenshots

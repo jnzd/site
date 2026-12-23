@@ -91,17 +91,24 @@
   const css = (a, b = a, t = 0) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
   const cx = (c) => X + (c + 0.5) * P, cy = (r) => Y + (r + 0.5) * P;
 
-  // s half size; h how vermilion.
+  const SLIDE = 320; // ms a bar takes to grow or shrink
+  let slide = null; // the days a to b of row r being switched, on or off
+
+  // s half size; h how vermilion. Emails change as the end of the bar passes them.
   function layout(sweep) {
     judge();
+    const now = performance.now();
     for (const [e, v] of verdict) {
       const to = v.ok ? { s: P * 0.29, h: 0 } : { s: 0, h: 1 };
       let s = sprites.get(e);
       if (!s) sprites.set(e, s = { cur: { s: 0, h: 0 } });
-      Object.assign(s, { from: { ...s.cur }, to, t0: performance.now() + (sweep ? (e.c / C) * 600 : 0), done: false });
+      Object.assign(s, { from: { ...s.cur }, to, t0: now + (sweep ? (e.c / C) * 600 : slide?.r === e.r && e.c >= slide.a && e.c <= slide.b ? passed(e.c) * SLIDE : 0), done: false });
     }
     say(); resting = false; kick();
   }
+
+  // When the end of the bar passes a day, from 0 to 1: it grows to the right and shrinks back.
+  const passed = (c) => (slide.on ? c - slide.a : slide.b - c) / (slide.b - slide.a + 1);
 
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -112,6 +119,10 @@
       const t = calm.matches ? 1 : Math.min(1, Math.max(0, (now - s.t0) / 260)), u = ease(t);
       for (const p in s.to) s.cur[p] = s.from[p] + (s.to[p] - s.from[p]) * u;
       if (t < 1) busy = true; else s.done = true;
+    }
+    if (slide) {
+      const t = calm.matches ? 1 : (now - slide.t0) / SLIDE;
+      if (t < 1) { slide.t = Math.max(0, t); busy = true; } else slide = null;
     }
     draw(busy); if (busy) kick();
   }
@@ -139,7 +150,7 @@
       drawField();
       if (hover && !busy) { still.width = cv.width; still.height = cv.height; stillCtx.drawImage(cv, 0, 0); resting = true; }
     }
-    // Around the day being pointed at, or the one with the focus, all the days a click would switch.
+    // A ring on the day being pointed at, and on the one with the focus.
     const marked = [sel, hover].filter(Boolean);
     ctx.textBaseline = 'middle';
     for (let r = 0; r < R; r++) {
@@ -149,10 +160,24 @@
     }
     for (const at of marked) {
       // The focus is a vermilion ring, as on the rest of the page.
-      ctx.strokeStyle = css(col.strong); ctx.lineWidth = 1.5;
-      bar(at.r, at.c, until(at), P * 0.46); ctx.stroke();
-      if (at === sel) { ctx.strokeStyle = css(col.accent); ctx.lineWidth = 3; bar(at.r, at.c, at.c, P * 0.46); ctx.stroke(); }
+      ctx.strokeStyle = css(at === sel ? col.accent : col.strong); ctx.lineWidth = at === sel ? 3 : 1.5;
+      bar(at.r, at.c, at.c, P * 0.46); ctx.stroke();
     }
+  }
+
+  // The bars, with the one that is growing or shrinking as far as it has come.
+  function sliding() {
+    if (!slide) return spans;
+    const { r, a, b, on, t } = slide, end = a - 1 + (b - a + 1) * (on ? t : 1 - t);
+    const inside = (c) => c >= a && c <= b, opted = (c) => c >= 0 && c < C && !inside(c) && optedIn(r, c).ok;
+    const bars = spans.filter((s) => s[0] !== r);
+    for (let c = 0, s = -1; c <= C; c++) {
+      if (s >= 0 && !opted(c)) { bars.push([r, s, c === a ? end : c - 1]); s = -1; }
+      if (opted(c) && s < 0) s = c;
+    }
+    // It starts from nothing where the day before is not opted in.
+    if (!opted(a - 1)) bars.push([r, a, Math.max(a, end), Math.min(1, end - a + 1)]);
+    return bars;
   }
 
   function drawField() {
@@ -161,8 +186,11 @@
     const h = P * 0.42;
     ctx.fillStyle = css(col.bg, col.strong, 0.07);
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { bar(r, c, c, h); ctx.fill(); }
-    ctx.fillStyle = css(col.bg, col.sand, 0.26); ctx.strokeStyle = css(col.bg, col.sand, 0.8); ctx.lineWidth = Math.max(1.2, P / 40);
-    for (const [r, a, b] of spans) { bar(r, a, b, h); ctx.fill(); ctx.stroke(); }
+    // The outlines come first, so that bars that touch become one.
+    const w = Math.max(1.2, P / 40), bars = sliding();
+    ctx.fillStyle = css(col.bg, col.sand, 0.26); ctx.strokeStyle = css(col.bg, col.sand, 0.8); ctx.lineWidth = 2 * w;
+    for (const [r, a, b, size = 1] of bars) { bar(r, a, b, (h - w / 2) * size); ctx.stroke(); }
+    for (const [r, a, b, size = 1] of bars) { bar(r, a, b, (h - w / 2) * size); ctx.fill(); }
     ctx.lineWidth = Math.max(1.4, P / 30); ctx.strokeStyle = accent;
     ctx.lineJoin = 'round';
     for (const [e, v] of verdict) if (!v.ok) { const s = P * 0.27; envelope(cx(e.c), cy(e.r), s); ctx.stroke(); flap(cx(e.c), cy(e.r), s); }
@@ -221,6 +249,7 @@
 
   function act({ r, c }) {
     const { ok } = optedIn(r, c), k = id(r, c);
+    slide = { r, a: c, b: until({ r, c }), on: !ok, t0: performance.now(), t: 0 };
     found();
     // Taking back a change brings back what was there before it.
     if (log.has(k) && optedIn(r, c - 1).ok !== ok) log.delete(k); else log.set(k, ok ? 'w' : 'g');
@@ -228,6 +257,7 @@
     readout.textContent = `${NAMES[r]} is ${ok ? 'not ' : ''}opted in from ${dayName(c)}. ${counts()}`;
   }
   reset.addEventListener('click', () => {
+    slide = null;
     log.clear(); for (const [k, e] of original) log.set(k, e);
     layout(false); readout.textContent = `Reset. ${counts()}`;
     cells.find((b) => b.tabIndex === 0).focus({ preventScroll: true });
@@ -277,7 +307,7 @@
     plot.style.setProperty('--p', `${P}px`);
     tap.style.cssText = `left: ${X + START.c * P}px; top: ${Y + START.r * P}px; width: ${P}px; height: ${P}px;`;
     tap.hidden = touched;
-    hover = null;
+    hover = slide = null;
     $('.days').style.setProperty('--p', `${P}px`);
     sprites.clear(); setRule(rule, false);
     for (const s of sprites.values()) s.cur = { ...s.to }, s.done = true;

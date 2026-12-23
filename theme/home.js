@@ -9,30 +9,22 @@
   const plot = $('.plot'), bar = $('.bar'), readout = $('.readout'), tally = $('.tally'), when = $('.when'), reset = $('.reset');
   const [optButton, mailButton] = $$('.act');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const WINDOW = 7, WEEK = 7, MAXC = 60;
-  const NAMES = 'Ana Ben Cleo Dan Eva Finn Gia Hugo Ida Jan Kim Leo Mia Noah Olga Pia Quin Ron Sia Tom Uma Vic Wen Yara'.split(' ');
+  const WINDOW = 7, WEEK = 7, MAXC = 14;
 
   /* ---- The log ---- */
-  let seed = 4;
-  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  // Two weeks, one character a day; phones show the first ten days.
+  const NAMES = ['Ana', 'Ben', 'Cleo', 'Dan', 'Eva'];
+  const DAYS = [
+    'g...m..mw.m..m',
+    '.m.g..m..m....',
+    'g.m..w.m..g..m',
+    '..m..g.m.m..m.',
+    '.m..m...m..m..', // never opts in; the last row, next to the buttons
+  ];
   const log = new Map();
   const id = (r, c) => r * MAXC + c;
   const put = (r, c, k) => log.set(id(r, c), { r, c, k });
-  {
-    // The shop mails many people on the same few days, hence the vertical bands.
-    const campaign = Array.from({ length: MAXC }, () => (rnd() < 0.4 ? 0.55 + rnd() * 0.35 : 0.08));
-    for (let r = 0; r < NAMES.length; r++) {
-      const habit = rnd();
-      let on = false, next = habit < 0.24 ? Infinity : Math.floor(rnd() * 7);
-      for (let c = 0; c < MAXC; c++) {
-        if (c >= next) {
-          if (!on) { put(r, c, 'g'); on = true; next = habit < 0.5 ? Infinity : c + 4 + Math.floor(rnd() * 12); }
-          else if (habit < 0.68) { put(r, c, 'g'); next = c + 5 + Math.floor(rnd() * 7); } // renews
-          else { put(r, c, 'w'); on = false; next = c + 5 + Math.floor(rnd() * 14); }
-        } else if (rnd() < campaign[c]) put(r, c, 'm');
-      }
-    }
-  }
+  DAYS.forEach((row, r) => [...row].forEach((k, c) => { if (k !== '.') put(r, c, k); }));
 
   const original = new Map(log);
 
@@ -114,12 +106,12 @@
     judge();
     const pile = rule === 3 ? fragment : rule ? [...verdict].filter(([, v]) => !v.ok).map(([e]) => e).sort((a, b) => a.c - b.c || a.r - b.r) : [];
     const box = bar.getBoundingClientRect(), top = box.top - poster.getBoundingClientRect().top, bh = box.height;
-    let n = Math.max(2, Math.round(bh / P)); while (Math.floor(W / (bh / n)) * n < pile.length) n++;
+    let n = 1; while (Math.floor(W / (bh / n)) * n < pile.length) n++;
     const q = bh / n, spot = new Map(pile.map((e, i) => [e, { x: (Math.floor(i / n) + 0.5) * q, y: top + (i % n + 0.5) * q, s: rule === 3 ? q * 0.33 : q / 2 - 0.5, q: 1, a: 1 }]));
     for (const s of sprites.values()) s.alive = false;
-    const wait = (c) => (sweep ? (rule === 3 ? 0 : (c / C) * 750) : 0);
+    const wait = (c) => (sweep ? (rule === 3 ? 0 : (c / C) * 600) : 0);
     for (const row of rows) for (const e of row) {
-      const home = { x: cx(e.c), y: cy(e.r), s: e.k === 'm' ? P * 0.37 : P * 0.33, q: 0, h: 0, a: 1 };
+      const home = { x: cx(e.c), y: cy(e.r), s: e.k === 'm' ? P * 0.31 : P * 0.27, q: 0, h: 0, a: 1 };
       const v = verdict.get(e), stopped = v && !v.ok;
       if (stopped && rule !== 3) aim(e, e, { ...spot.get(e), h: 1 }, wait(e.c), { ...home, s: 0 });
       else {
@@ -130,7 +122,7 @@
       if (rule === 3 && needed(e, at)) aim('copy:' + id(e.r, e.c), e, { ...spot.get(e), h: 0 }, sweep ? 250 + (e.c - at + WINDOW) * 35 : 0, { ...home, a: 0 });
     }
     for (const [k, s] of sprites) if (!s.alive) {
-      if (typeof k === 'string') { aim(k, s.e, { x: cx(s.e.c), y: cy(s.e.r), s: P * 0.33, q: 0, h: 0, a: 0 }, 0); s.dead = true; } else sprites.delete(k);
+      if (typeof k === 'string') { aim(k, s.e, { x: cx(s.e.c), y: cy(s.e.r), s: P * 0.27, q: 0, h: 0, a: 0 }, 0); s.dead = true; } else sprites.delete(k);
     } else s.dead = false;
     say(); resting = false; kick();
   }
@@ -172,7 +164,7 @@
     ctx.textBaseline = 'middle';
     for (let r = 0; r < R; r++) {
       const on = sel && sel.r === r;
-      ctx.font = `${on ? 600 : 400} ${Math.min(17, Math.max(13, P * 0.46))}px ${sans}`;
+      ctx.font = `${on ? 600 : 400} ${Math.min(22, Math.max(15, P * 0.34))}px ${sans}`;
       ctx.fillStyle = css(on ? col.strong : col.muted); ctx.fillText(NAMES[r], X - names, cy(r) + 1);
     }
     ctx.strokeStyle = css(col.strong);
@@ -182,16 +174,16 @@
 
   function drawField() {
     const strong = css(col.strong), accent = css(col.accent);
-    // the empty grid
-    ctx.fillStyle = css(col.faint);
-    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (!log.has(id(r, c))) ctx.fillRect(cx(c) - 0.75, cy(r) - 0.75, 1.5, 1.5);
-    // where the opt-in holds, a line runs along the row
-    ctx.fillStyle = css(col.strong, col.bg, 0.35);
-    for (const [r, a, b, old] of spans) { ctx.globalAlpha = lineA * (old ? 0.25 : 1); ctx.fillRect(cx(a), cy(r) - 1, cx(b) - cx(a) + P / 2, 2); }
+    // One box a day, darker while the opt-in holds.
+    const gap = Math.max(1, P / 32), box = (r, c) => ctx.fillRect(X + c * P + gap, Y + r * P + gap, P - 2 * gap, P - 2 * gap);
+    ctx.fillStyle = css(col.bg, col.strong, 0.07);
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) box(r, c);
+    ctx.fillStyle = css(col.bg, col.strong, 0.19);
+    for (const [r, a, b, old] of spans) { ctx.globalAlpha = lineA * (old ? 0.35 : 1); for (let c = a; c <= b; c++) box(r, c); }
     ctx.globalAlpha = 1;
     // the place a stopped email left
-    ctx.lineWidth = 1.6; ctx.strokeStyle = accent;
-    if (rule && rule !== 3) for (const [e, v] of verdict) if (!v.ok) { ctx.beginPath(); ctx.arc(cx(e.c), cy(e.r), P * 0.27, 0, 7); ctx.stroke(); }
+    ctx.lineWidth = Math.max(1.6, P / 24); ctx.strokeStyle = accent;
+    if (rule && rule !== 3) for (const [e, v] of verdict) if (!v.ok) { ctx.beginPath(); ctx.arc(cx(e.c), cy(e.r), P * 0.28, 0, 7); ctx.stroke(); }
     for (const s of sprites.values()) {
       const h = s.cur.h; ctx.globalAlpha = s.cur.a;
       ctx.fillStyle = h === 0 ? strong : h === 1 ? accent : css(col.strong, col.accent, h); mark(s.e.k, s.cur);
@@ -257,13 +249,14 @@
 
   const cellAt = (ev) => {
     const o = poster.getBoundingClientRect(), c = Math.floor((ev.clientX - o.left - X) / P), r = Math.floor((ev.clientY - o.top - Y) / P);
-    return r >= 0 && r < R && c < C ? { r, c: Math.max(0, c) } : null;
+    return r >= 0 && r < R && c >= 0 && c < C ? { r, c } : null;
   };
   const pick = (cell) => { sel = cell; picked = true; say(); kick(); };
   plot.addEventListener('click', (ev) => { const cell = cellAt(ev); if (cell) pick(cell); });
   plot.addEventListener('pointermove', (ev) => {
     if (ev.pointerType !== 'mouse') return;
     const cell = cellAt(ev);
+    plot.style.cursor = cell ? 'pointer' : '';
     if (cell?.r !== hover?.r || cell?.c !== hover?.c) { hover = cell; kick(); }
   });
   plot.addEventListener('pointerleave', () => { if (hover) { hover = null; kick(); } });
@@ -288,14 +281,15 @@
     W = o.width; H = o.height; plot.h = b.height;
     const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * d); cv.height = Math.round(H * d); resting = false;
     const oldC = C;
-    names = W < 700 ? 50 : 66;
-    C = Math.min(MAXC, Math.round((b.width - names) / (W < 700 ? 23 : Math.max(29, W / 50)))); P = (b.width - names) / C; R = Math.max(1, Math.min(NAMES.length, Math.floor(b.height / P)));
+    const wide = matchMedia('(min-width: 40rem)').matches;
+    names = parseFloat(getComputedStyle(plot).paddingLeft); R = NAMES.length; C = wide ? MAXC : 10;
+    P = Math.min((b.width - names) / C, b.height / R);
     X = b.left - o.left + names; Y = b.top - o.top;
     $('.last').textContent = `Day ${C}`; when.max = C - 1; if (C !== oldC) at = Math.round(C * 0.6);
     when.value = at; hover = null;
     const under = $('.under');
-    for (const [k, v] of [['--p', P + 'px'], ['--n', C - 3], ['--x', X + o.left - under.getBoundingClientRect().left + 'px']]) under.style.setProperty(k, v);
-    if (sel && (sel.r >= R || sel.c >= C)) picked = false;
+    for (const [k, v] of [['--p', P + 'px'], ['--n', C - 3], ['--w', C * P + 'px'], ['--x', X + o.left - under.getBoundingClientRect().left + 'px']]) under.style.setProperty(k, v);
+    if (sel && sel.c >= C) picked = false;
     sprites.clear(); judge(); setRule(rule, false);
     for (const s of sprites.values()) s.cur = { ...s.to }, s.from = { ...s.to }, s.done = true;
     draw(true);

@@ -18,7 +18,7 @@
 /* ---- Poster, phone first ---- */
 .poster { position: relative; isolation: isolate; padding-top: 3rem; overflow: clip; }
 .poster > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-.top, .index, .side, .under, .count { margin-inline: var(--m) !important; }
+.top, .index, .side, .key, .under, .count { margin-inline: var(--m) !important; }
 .poster h1 { font-size: 32vw; line-height: .76; letter-spacing: -.055em; font-weight: 600; color: var(--strong); margin-left: -.05em; padding-bottom: .27em; }
 .poster h1 span { display: block; }
 .role { font-size: 1rem; line-height: 1.4; }
@@ -35,42 +35,40 @@
 .ix-title, .ix-short { color: var(--muted); font-size: .85rem; text-wrap: pretty; }
 .index a > .ix-title { display: none; }
 
-.side { scroll-margin-top: 3.25rem; }
-.rules { display: flex; justify-content: space-between; margin-top: .6rem !important; }
-.rules label { position: relative; cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); font-weight: 600; font-size: clamp(.9rem, 4.3vw, 1.15rem); white-space: nowrap; }
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: 1rem !important; }
+.rules label { position: relative; cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 .8rem; border: 2px solid var(--strong); color: var(--strong); font-weight: 600; font-size: 1rem; white-space: nowrap; }
 .rules input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
-.rules span { border-bottom: 3px solid transparent; }
-.rules label:has(:checked) { color: var(--strong); }
-.rules label:has(:checked) span { border-color: var(--red); }
-.says { display: grid; margin-top: .3rem; }
+.rules label:has(:checked) { background: var(--strong); color: var(--bg); }
+.says { display: grid; margin-top: .8rem; }
 .says > div { grid-area: 1 / 1; visibility: hidden; }
 .says > .on { visibility: visible; }
-.say { font-weight: 600; font-size: 1.45rem; line-height: 1.12; letter-spacing: -.02em; color: var(--strong); text-wrap: balance; }
+.say { font-weight: 600; font-size: 1.1rem; line-height: 1.25; color: var(--strong); text-wrap: balance; }
 .mean { font-size: .9rem; line-height: 1.4; padding-top: .35rem !important; }
 .mean a { font-weight: 600; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: .2em; white-space: nowrap; }
 .mean a:hover { color: var(--accent); }
 
-/* What the grid shows and what its marks mean, before the grid itself. */
-.lead { margin: .9rem var(--m) 0; }
-.caption { font-size: .9rem; line-height: 1.4; color: var(--strong); font-weight: 600; }
-.caption span { font-weight: 400; color: var(--muted); }
-.key { display: flex; flex-wrap: wrap; column-gap: 1.1rem; font-size: .9rem; line-height: 1.6; padding-top: .3rem !important; }
+/* What this is, before the rules and the grid. */
+.lead { margin: 1.4rem var(--m) 0; scroll-margin-top: 3.25rem; }
+.lead h2 { font-size: 1.75rem; line-height: 1.08; letter-spacing: -.03em; font-weight: 600; color: var(--strong); text-wrap: balance; }
+.lead p { font-size: 1rem; line-height: 1.4; padding-top: .5rem; text-wrap: pretty; }
+.key { display: flex; flex-wrap: wrap; column-gap: 1.1rem; font-size: .9rem; line-height: 1.6; padding-top: 1rem !important; }
 .key span { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .key i { position: relative; flex: none; width: 11px; height: 11px; border-radius: 50%; }
 .k-in::before, .k-out::before, .k-in::after { content: ""; position: absolute; left: 0; top: 4px; width: 11px; height: 3px; background: var(--strong); }
 .k-in::after { transform: rotate(90deg); }
-.plot { height: 56vw; max-height: 26rem; margin: .5rem 0 0 var(--m); touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.plot { --names: 3.4rem; --cell: calc((100vw - 2 * var(--m) - var(--names)) / 10); height: calc(5 * var(--cell)); padding-left: var(--names); margin: .5rem var(--m) 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .under { position: relative; }
-.days { display: flex; justify-content: space-between; height: 2rem; align-items: center; font-size: .8rem; color: var(--muted); padding-left: var(--x, 0) !important; }
+.days { display: flex; justify-content: space-between; height: 2rem; align-items: center; font-size: .8rem; color: var(--muted); padding-left: var(--x, 0) !important; width: calc(var(--x, 0px) + var(--w, 100%)); box-sizing: border-box; }
+.k-on.k-on { width: 15px; height: 15px; border-radius: 0; background: color-mix(in srgb, var(--strong) 19%, var(--bg)); }
 .k-sent { background: var(--strong); }
 .k-stop { border: 1.6px solid var(--red); } .k-bad { background: var(--red); }
 .poster[data-rule="0"] .key span:not([data-in*="0"]), .poster[data-rule="1"] .key span:not([data-in*="1"]),
 .poster[data-rule="2"] .key span:not([data-in*="2"]), .poster[data-rule="3"] .key span:not([data-in*="3"]) { display: none; }
 /* The picked spot: what happens there, and what the visitor can do about it. */
-.readout { font-size: 1rem; line-height: 1.4; min-height: 2.8em; color: var(--strong); }
+.readout { font-size: 1.15rem; line-height: 1.35; font-weight: 600; min-height: 2.7em; color: var(--strong); }
 .acts { display: flex; flex-wrap: wrap; gap: .6rem; padding: .5rem 0 .6rem; }
 .act { font: inherit; font-weight: 600; font-size: .95rem; min-height: 44px; padding: 0 .9rem; border: 0; border-radius: 0; background: var(--strong); color: var(--bg); cursor: pointer; }
-@media (hover: hover) { .act:hover { background: var(--accent); } }
+@media (hover: hover) { .rules label:not(:has(:checked)):hover { border-color: var(--accent); color: var(--accent); } .act:hover { background: var(--accent); } }
 .when { display: none; }
 .count { padding: .3rem 0 .6rem; }
 .tally { font-weight: 600; color: var(--strong); font-size: clamp(.8rem, 4vw, 1rem); line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; min-height: 1.3em; }
@@ -82,10 +80,12 @@
 @media (min-width: 40rem) {
   .poster h1 { font-size: 17.2vw; white-space: nowrap; }
   .poster h1 span { display: inline; }
+  .rules { grid-template-columns: repeat(4, 1fr); }
+  .plot { --names: 5rem; --cell: calc((100vw - 2 * var(--m) - var(--names)) / 14); }
 }
 
 /* Without JavaScript the poster is the name, the introduction and the works. */
-html:not(.js) :is(.side, .lead, .plot, .under, .count, .bar, .poster > canvas, .work-rule) { display: none; }
+html:not(.js) :is(.side, .lead, .key, .plot, .under, .count, .bar, .poster > canvas, .work-rule) { display: none; }
 
 /* The rule-change slider sits under the field, its thumb on the line. */
 [data-rule="3"] .when { display: block; position: absolute; left: calc(var(--x) + 2 * var(--p) - 22px); width: calc(var(--n) * var(--p) + 44px); top: -4px; height: 44px; margin: 0; appearance: none; background: none; touch-action: pan-y; cursor: ew-resize; }
@@ -95,9 +95,9 @@ html:not(.js) :is(.side, .lead, .plot, .under, .count, .bar, .poster > canvas, .
 /* ---- Desktop: name and introduction, the works across, rules left, field
    bleeding off the right edge, the stopped emails along the foot ---- */
 @media (min-width: 60rem) {
-  .lp { --m: 1.5rem; --side: max(30%, 23rem); }
+  .lp { --m: 1.5rem; --side: max(30vw, 23rem); }
   .lp-nav { padding-inline: 1.5rem; }
-  .poster { display: grid; grid-template: auto auto auto minmax(18rem, 1fr) auto auto / var(--side) minmax(0, 1fr); min-height: 100svh; padding-top: 3.25rem; }
+  .poster { display: grid; grid-template: auto auto auto auto auto 1fr auto / var(--side) minmax(0, 1fr); min-height: 100svh; padding-top: 3.25rem; }
   .top { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: space-between; align-items: flex-end; gap: 2.5vw; }
   .poster h1 { flex: none; font-size: 13.4vw; line-height: .72; padding-bottom: .26em; }
   .role { font-size: clamp(.95rem, 1.15vw, 1.6rem); padding-bottom: 3.1vw !important; min-width: 0; text-wrap: pretty; }
@@ -106,21 +106,22 @@ html:not(.js) :is(.side, .lead, .plot, .under, .count, .bar, .poster > canvas, .
   .ix-year, .ix-kind { font-size: clamp(1rem, 1.15vw, 1.5rem); }
   .index a > .ix-title { display: block; grid-column: 1 / -1; font-size: clamp(.85rem, .95vw, 1.25rem); }
   .index a > .ix-short { display: none; }
-  .side { grid-area: 3 / 1 / 5 / 2; display: flex; flex-direction: column; gap: .8rem; margin: 0 2rem 0 var(--m) !important; }
-  .rules { display: block; margin: 0 !important; }
-  .rules label { font-size: clamp(1.9rem, 2.3vw, 3.2rem); letter-spacing: -.02em; line-height: 1; min-height: 0; padding: .24rem 0; }
-  .rules label:hover { color: var(--accent); }
-  .say { font-size: clamp(1.4rem, 1.6vw, 2.3rem); }
+  .side { grid-area: 4 / 1 / 7 / 2; display: flex; flex-direction: column; gap: .8rem; margin: 0 2rem 0 var(--m) !important; }
+  .rules { grid-template-columns: 1fr 1fr; gap: .6rem; margin: 0 !important; }
+  .says { margin-top: .4rem; }
+  .rules label { font-size: clamp(1rem, 1.15vw, 1.6rem); min-height: max(44px, 3.4vw); }
+  .say { font-size: clamp(1rem, 1.1vw, 1.5rem); }
   .mean { font-size: clamp(.9rem, 1vw, 1.35rem); }
-  .lead { grid-area: 3 / 2; margin: 0 var(--m) 0 0; font-size: clamp(.9rem, 1vw, 1.35rem); }
-  .lead > * { font-size: inherit; padding: 0 !important; }
-  .plot { grid-area: 4 / 2; margin: .5rem 0 0; height: auto; max-height: none; }
-  .under { grid-area: 5 / 2; margin: 0 var(--m) 0 0 !important; }
-  .panel { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
-  .readout { min-height: 0; font-size: clamp(1rem, 1.05vw, 1.4rem); }
-  .acts { flex: none; }
-  .count { grid-area: 5 / 1; align-self: end; }
-  .bar { grid-area: 6 / 1 / 7 / -1; height: 69px; }
+  .lead { grid-area: 3 / 1 / 4 / -1; margin: .4rem var(--m) 1.6rem; }
+  .lead h2 { font-size: clamp(1.9rem, 2.7vw, 3.8rem); }
+  .lead p { font-size: clamp(1rem, 1.15vw, 1.6rem); }
+  .key { grid-area: 4 / 2; margin: 0 !important; padding: 0 !important; font-size: clamp(.95rem, 1vw, 1.35rem); }
+  .plot { grid-area: 5 / 2; margin: .5rem 0 0; --cell: min((100vw - var(--side) - var(--names) - var(--m)) / 14, max(2.9rem, 5.9svh)); }
+  .under { grid-area: 6 / 2; margin: 0 var(--m) 0 0 !important; }
+  .days { font-size: clamp(.85rem, .9vw, 1.25rem); }
+  .readout { min-height: 0; font-size: clamp(1.15rem, 1.35vw, 1.9rem); }
+  .count { grid-area: 6 / 1; align-self: end; }
+  .bar { grid-area: 7 / 1 / 8 / -1; height: 69px; }
 }
 
 @media (min-width: 60rem) and (max-width: 75rem) { .role { font-size: .85rem; } }

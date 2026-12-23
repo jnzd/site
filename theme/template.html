@@ -25,14 +25,19 @@
 {{{siteHeader}}}
 
 <header class="hero">
-  <h1>{{title}}</h1>
-  <p class="subtitle">{{subtitle}}</p>
-  <p class="byline">{{{byline}}}</p>
-  <p class="byline people">{{{people}}}</p>
-  <p class="actions">{{{actions}}}</p>
-  <!-- Optional hero visual: put a canvas, SVG or video here. -->
-  <div class="hero-visual" id="hero-visual">{{{heroVisual}}}</div>
-  <a class="scroll-hint" href="#content">Scroll</a>
+  <div class="hero-entry">
+    <p class="hero-year">{{year}}</p>
+    <div class="hero-body">
+      <p class="hero-kind">{{kind}}</p>
+      <h1>{{title}}</h1>
+      <p class="subtitle">{{subtitle}}</p>
+      <p class="byline">{{{byline}}}</p>
+      <p class="byline people">{{{people}}}</p>
+      <p class="actions">{{{actions}}}</p>
+      <!-- Optional: a figure, canvas or SVG. -->
+      <div class="hero-visual" id="hero-visual">{{{heroVisual}}}</div>
+    </div>
+  </div>
 </header>
 
 <nav class="rail" {{{railAttrs}}}>{{{rail}}}</nav>

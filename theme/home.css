@@ -12,8 +12,6 @@
 .lp-nav { padding-inline: 1rem; }
 .lp-nav .site-name { color: var(--strong); font-size: 1rem; }
 .lp-nav .site-name { min-height: 44px; display: inline-flex; align-items: center; padding-right: .5rem; }
-.lp-nav .theme-toggle { min-height: 32px; position: relative; }
-.lp-nav .theme-toggle::after { content: ""; position: absolute; inset: -7px 0; }
 
 /* ---- Poster, phone first ---- */
 .poster { position: relative; isolation: isolate; padding-top: 3rem; overflow: clip; }
@@ -25,8 +23,6 @@
 .lp .key .icon { width: 1.25em; height: 1.25em; margin: 0; }
 .lp .reset .icon { width: 1.1em; height: 1.1em; margin: 0; }
 .lp-nav .icon { width: 1.35rem; height: 1.35rem; }
-.lp-nav .theme-toggle { width: 2.1rem; padding: 0; justify-content: center; }
-.lp-nav .theme-toggle span { display: none; }
 .lp .icon { width: .85em; height: .85em; margin-left: .3em; vertical-align: -.06em; flex: none; }
 
 /* A ring by each rule, filled for the chosen one, like the days in the grid. */
@@ -102,20 +98,7 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display
 .work-link { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; color: var(--strong) !important; font-weight: 600; }
 .work-link .icon { width: 1.15em; height: 1.15em; margin: 0; } .work-link .icon + .icon, .work-link .icon:last-child:not(:first-child) { width: .85em; height: .85em; }
 .work-link:hover { color: var(--accent) !important; text-decoration: none; }
-/* A sentence of the law beside its Lex rule. */
-.pair { display: grid; gap: 1.8rem; margin-top: 1.4rem; }
-.pair figure { margin: 0 !important; width: auto; min-width: 0; }
-.pair figcaption { margin: 0 0 .5rem; text-align: left; font-size: .85rem; color: var(--muted); max-width: none; }
-.lp .pair p { font-size: 1.3rem; line-height: 1.5; color: var(--strong); max-width: 24em; text-wrap: pretty; }
-.pair pre { margin: 0; padding: 0; border: 0; background: none; overflow: visible; font: clamp(.78rem, 3.7vw, .95rem)/1.7 var(--mono); color: var(--muted); }
-.pair b { font-weight: 600; } .pair pre b { font-weight: 400; }
-.same-1 { color: var(--accent); } .same-2 { color: var(--tok-fn); } .same-3 { color: var(--tok-op); } .same-4 { color: var(--tok-str); }
-.pair dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem 1.4rem; margin: 0; line-height: 1.6; }
-.pair dt { margin: 0; } .pair dd { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; margin: 0; color: var(--strong); }
-.pair dd span { display: inline-flex; align-items: center; gap: .45rem; } .pair s { color: var(--muted); }
-.pair dd .icon { width: 1.15em; height: 1.15em; margin: 0; }
 
-@media (min-width: 52rem) { .pair { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3rem; } }
 @media (min-width: 60rem) {
   .works { padding-top: 3.5rem; }
   .work { display: grid; grid-template-columns: calc(var(--side) - 3.5rem) minmax(0, 1fr); padding: 0 0 4rem; --at: calc(var(--side) - 5rem); }
@@ -126,6 +109,6 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display
   .work-body { padding-left: 1.5rem; }
   .work-kind { padding-top: .35vw !important; }
   .work h3 { font-size: clamp(1.6rem, 1.95vw, 2.8rem); }
-  .lp .pair p { font-size: clamp(1.3rem, 1.5vw, 2.1rem); }
+  .pair figure p { font-size: clamp(1.3rem, 1.5vw, 2.1rem); }
   .pair pre, .pair dl { font-size: clamp(.95rem, 1.1vw, 1.5rem); }
 }

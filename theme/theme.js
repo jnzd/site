@@ -38,7 +38,7 @@
   function render() {
     const t = current();
     const nextT = order[(order.indexOf(t) + 1) % 3];
-    b.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">${icons[t]}</svg><span>${t}</span>`;
+    b.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">${icons[t]}</svg>`;
     b.setAttribute('aria-label', `Theme: ${t}. Switch to ${nextT}.`);
     b.title = `Theme: ${t} (click for ${nextT})`;
   }

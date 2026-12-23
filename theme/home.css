@@ -102,18 +102,16 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display
 .work-link { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; color: var(--strong) !important; font-weight: 600; }
 .work-link .icon { width: 1.15em; height: 1.15em; margin: 0; } .work-link .icon + .icon, .work-link .icon:last-child:not(:first-child) { width: .85em; height: .85em; }
 .work-link:hover { color: var(--accent) !important; text-decoration: none; }
-/* The sentence of the law and its Lex rule, phrase by phrase. */
-.weave { margin: 1.6rem 0 0 !important; line-height: 1.2; }
-.weave .law { display: block; font-size: clamp(1.15rem, 5.4vw, 1.7rem); font-weight: 400; letter-spacing: -.02em; color: var(--strong); }
-.tie { display: flex; align-items: flex-end; margin: .35rem 0 .7rem; }
-.tie .law { flex: 0 1 auto; }
-.tie em { font-style: normal; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: .22em; }
-.tie i { flex: 1 1 .5rem; min-width: .5rem; height: 2px; background: var(--red); margin: 0 .5rem .3em; }
-.tie .args { display: none; } /* no room on a phone */
-.tie code { flex: none; white-space: nowrap; font-size: clamp(.66rem, 3.2vw, .95rem); line-height: 1.45; color: var(--text); }
-.weave figcaption { margin: .9rem 0 0; text-align: left; font-size: .85rem; color: var(--muted); max-width: none; }
+/* A sentence of the law beside its Lex rule. */
+.pair { display: grid; gap: 1.8rem; margin-top: 1.4rem; }
+.pair figure { margin: 0 !important; width: auto; min-width: 0; }
+.pair figcaption { margin: 0 0 .5rem; text-align: left; font-size: .85rem; color: var(--muted); max-width: none; }
+.lp .pair p { font-size: 1.3rem; line-height: 1.5; color: var(--strong); max-width: 24em; text-wrap: pretty; }
+.pair pre { margin: 0; padding: 0; border: 0; background: none; overflow: visible; font: clamp(.78rem, 3.7vw, .95rem)/1.7 var(--mono); color: var(--muted); }
+.pair b { font-weight: 600; } .pair pre b { font-weight: 400; }
+.same-1 { color: var(--accent); } .same-2 { color: var(--tok-fn); } .same-3 { color: var(--tok-op); } .same-4 { color: var(--tok-str); }
 
-@media (min-width: 40rem) { .tie .args { display: inline; } }
+@media (min-width: 52rem) { .pair { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3rem; } }
 @media (min-width: 60rem) {
   .works { padding-top: 3.5rem; }
   .work { display: grid; grid-template-columns: calc(var(--side) - 3.5rem) minmax(0, 1fr); padding: 0 0 4rem; --at: calc(var(--side) - 5rem); }
@@ -124,7 +122,6 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display
   .work-body { padding-left: 1.5rem; }
   .work-kind { padding-top: .35vw !important; }
   .work h3 { font-size: clamp(1.6rem, 1.95vw, 2.8rem); }
-  .weave .law { font-size: 1.5vw; }
-  .tie code { font-size: clamp(.9rem, 1.05vw, 1.4rem); width: 21em; }
-  .tie i { margin: 0 1rem .5em; }
+  .lp .pair p { font-size: clamp(1.3rem, 1.5vw, 2.1rem); }
+  .pair pre { font-size: clamp(.95rem, 1.1vw, 1.5rem); }
 }

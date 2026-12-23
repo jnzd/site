@@ -40,9 +40,9 @@
 /* What this is, before the rules and the grid. */
 .lead { margin: 1.4rem var(--m) 0; scroll-margin-top: 3.25rem; }
 .lead h2 { font-size: 1.75rem; line-height: 1.08; letter-spacing: -.03em; font-weight: 600; color: var(--strong); text-wrap: balance; }
-.key { display: flex; flex-wrap: wrap; column-gap: .85rem; font-size: .875rem; line-height: 1.6; padding-top: 1rem !important; }
+.key { display: flex; flex-wrap: wrap; column-gap: .6rem; font-size: clamp(.72rem, 3.5vw, .875rem); line-height: 1.6; padding-top: 1rem !important; }
 .key b { color: var(--strong); font-variant-numeric: tabular-nums; margin-right: -.1em; }
-.key span { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.key span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
 .plot { --cell: calc((100vw - 2 * var(--m) - var(--names)) / 10); height: calc(5 * var(--cell)); padding-left: var(--names); margin: .5rem var(--m) 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .under { position: relative; padding-bottom: 2.5rem; }
 .days { display: flex; justify-content: space-between; height: 2rem; align-items: center; font-size: .8rem; color: var(--muted); padding-left: var(--names) !important; box-sizing: border-box; max-width: 100%; }

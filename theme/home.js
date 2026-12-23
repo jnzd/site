@@ -170,7 +170,7 @@
   function describe({ r, c }) {
     const e = log.get(id(r, c)), who = NAMES[r], day = `Day ${c + 1}: `, k = next({ r, c });
     if (k) return `${day}empty. Enter: ${who} opts ${k === 'g' ? 'in' : 'out'}.`;
-    if (e.k !== 'm') return `${day}${who} opts ${e.k === 'g' ? 'in' : 'out'}. Enter removes this.`;
+    if (e.k !== 'm') return `${day}${who} opted ${e.k === 'g' ? 'in' : 'out'}. Enter removes this.`;
     const v = verdict.get(e);
     return `${day}the email to ${who} is ${v.ok ? 'sent' : 'blocked'}.${v.why ? ` ${who} ${v.why}.` : ''} Enter removes it.`;
   }
@@ -195,7 +195,7 @@
     if (k) put(r, c, k); else log.delete(id(r, c));
     layout(false);
     const d = before - bad(), n = Math.abs(d);
-    readout.textContent = `${k ? `${NAMES[r]} opts ${k === 'g' ? 'in' : 'out'} on day ${c + 1}` : `Day ${c + 1} is empty`}. ${bad()} emails blocked${n ? `, ${n} ${d > 0 ? 'fewer' : 'more'}` : ''}.`;
+    readout.textContent = `${k ? `${NAMES[r]} opted ${k === 'g' ? 'in' : 'out'} on day ${c + 1}` : `Day ${c + 1} is empty`}. ${bad()} emails blocked${n ? `, ${n} ${d > 0 ? 'fewer' : 'more'}` : ''}.`;
   }
   reset.addEventListener('click', () => {
     log.clear(); for (const [k, e] of original) log.set(k, e);

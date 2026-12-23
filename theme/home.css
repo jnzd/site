@@ -40,20 +40,20 @@
 .key { display: flex; flex-wrap: wrap; column-gap: .6rem; font-size: clamp(.72rem, 3.5vw, .875rem); line-height: 1.6; padding-top: 1rem !important; }
 .key b { color: var(--strong); font-variant-numeric: tabular-nums; margin-right: -.1em; }
 .key span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
-.plot { --cell: calc((100vw - 2 * var(--m) - var(--names)) / 10); height: calc(5 * var(--cell)); padding-left: var(--names); margin: .2rem var(--m) 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.plot { --cell: calc((100vw - 2 * var(--m) - var(--names)) / 10); height: calc(5 * var(--cell)); padding-left: var(--names); margin: .2rem var(--m) 0; touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 /* The days are drawn on the canvas, with their focus ring; the buttons over them are clear. */
 .plot [role="row"] { display: flex; }
-.plot button { display: block; width: var(--p); height: var(--p); margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; }
+.plot button { display: block; width: var(--p); height: var(--p); margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: pan-y pinch-zoom; }
 .lp .plot button:focus-visible { outline-color: transparent; }
 @media (max-width: 21.5rem) { .lp { --names: 2.9rem; } } /* keeps a day 24px wide */
-/* A small hand taps on a day, twice: the days can be clicked. It stays, still, until the grid is used. */
+/* A small hand slides over two days, twice: a drag selects days. It stays, still, until the grid is used. */
 .tap { position: absolute; pointer-events: none; color: var(--muted); }
 .lp .tap .icon { position: absolute; left: 26%; top: 28%; width: 54%; height: 54%; margin: 0; }
 .tap .icon path { stroke-width: 1.2; }
 @media (prefers-reduced-motion: no-preference) {
-  .tap .icon { animation: tap-hand 1.6s 2s 2; transform-origin: 45% 10%; }
+  .tap .icon { animation: tap-hand 2.6s 2s 2; }
 }
-@keyframes tap-hand { 0%, 50%, 100% { transform: none; } 20% { transform: translate(6%, 10%); } 32% { transform: scale(.88); } }
+@keyframes tap-hand { 0%, 100% { transform: none; } 15% { transform: scale(.88); } 55%, 70% { transform: translateX(185%) scale(.88); } 80% { transform: translateX(185%); } }
 /* As high with the reset button or the hint for the keys as without them. */
 .under { position: relative; box-sizing: content-box; height: 44px; padding-bottom: 2.5rem; }
 /* The two weeks, over the grid: a letter for each day, and a line where the second week starts. */

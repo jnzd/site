@@ -2,7 +2,7 @@
 // days have a marketing email. A bar runs through the days on which someone is
 // opted in. The rule chosen on the page judges each email from the bars and the
 // earlier emails; nothing about the verdicts is drawn by hand. A click on a day
-// switches that person from that day to the end of the bar, or up to the next bar.
+// opts that person in or out on that day, a drag along the row on all days it covers.
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const poster = $('.poster'), cv = poster.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -19,17 +19,15 @@
     '.m.g..m..m....',
     'g.m..w.m..g..m',
     '..m..g.m.m..m.',
-    '.m..m...m..m..', // never opts in: the page suggests a click on the first day
+    '.m..m...m..m..', // never opts in: the page suggests a drag on these days
   ];
   const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const dayName = (c) => (c < 7 ? '' : 'the second ') + WEEKDAYS[c % 7];
-  const START = { r: 4, c: 0 };
+  const START = { r: 4, c: 2 };
   const emails = [], original = []; // original: is this person opted in on this day, row by row
   DAYS.forEach((row, r) => { let on = false; [...row].forEach((k, c) => { if (k === 'm') emails.push({ r, c }); else if (k !== '.') on = k === 'g'; original.push(on); }); });
   let days = [...original];
   const optedIn = (r, c) => days[r * MAXC + c];
-  // The last day of the bar, or of the gap, that this day is in.
-  const until = (r, c, end) => { const on = optedIn(r, c); while (c + 1 < end && optedIn(r, c + 1) === on) c++; return c; };
 
   /* ---- The rules: 0 all, 1 opt-in, 2 opt-in and at most one a week ---- */
   let R = NAMES.length, C = 0, P = 0, X = 0, Y = 0, W = 0, H = 0, names = 0, rule = 0;
@@ -78,10 +76,7 @@
   const css = (a, b = a, t = 0) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
   const cx = (c) => X + (c + 0.5) * P, cy = (r) => Y + (r + 0.5) * P;
 
-  const SLIDE = 320; // ms a bar takes to grow or shrink
-  let slide = null; // the days a to b of row r being switched, on or off
-
-  // s half size; h how vermilion. Emails change as the end of the bar passes them.
+  // s half size; h how vermilion.
   function layout(sweep) {
     judge();
     const now = performance.now();
@@ -89,13 +84,10 @@
       const to = v.ok ? { s: P * 0.29, h: 0 } : { s: 0, h: 1 };
       let s = sprites.get(e);
       if (!s) sprites.set(e, s = { cur: { s: 0, h: 0 } });
-      Object.assign(s, { from: { ...s.cur }, to, t0: now + (sweep ? (e.c / C) * 600 : slide?.r === e.r && e.c >= slide.a && e.c <= slide.b ? passed(e.c) * SLIDE : 0), done: false });
+      Object.assign(s, { from: { ...s.cur }, to, t0: now + (sweep ? (e.c / C) * 600 : 0), done: false });
     }
     say(); resting = false; kick();
   }
-
-  // When the end of the bar passes a day, from 0 to 1: it grows to the right and shrinks back.
-  const passed = (c) => (slide.on ? c - slide.a : slide.b - c) / (slide.b - slide.a + 1);
 
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -106,10 +98,6 @@
       const t = calm.matches ? 1 : Math.min(1, Math.max(0, (now - s.t0) / 260)), u = ease(t);
       for (const p in s.to) s.cur[p] = s.from[p] + (s.to[p] - s.from[p]) * u;
       if (t < 1) busy = true; else s.done = true;
-    }
-    if (slide) {
-      const t = calm.matches ? 1 : (now - slide.t0) / SLIDE;
-      if (t < 1) { slide.t = Math.max(0, t); busy = true; } else slide = null;
     }
     draw(busy); if (busy) kick();
   }
@@ -152,32 +140,15 @@
     }
   }
 
-  // The bars, with the one that is growing or shrinking as far as it has come.
-  function sliding() {
-    if (!slide) return spans;
-    const { r, a, b, on, t } = slide, end = a - 1 + (b - a + 1) * (on ? t : 1 - t);
-    const inside = (c) => c >= a && c <= b, opted = (c) => c >= 0 && c < C && !inside(c) && optedIn(r, c);
-    const bars = spans.filter((s) => s[0] !== r);
-    for (let c = 0, s = -1; c <= C; c++) {
-      if (s >= 0 && !opted(c)) { bars.push([r, s, c === a ? end : c - 1]); s = -1; }
-      if (opted(c) && s < 0) s = c;
-    }
-    // It starts from nothing where the day before is not opted in.
-    if (!opted(a - 1)) bars.push([r, a, Math.max(a, end), Math.min(1, end - a + 1)]);
-    return bars;
-  }
-
   function drawField() {
     const strong = css(col.strong), accent = css(col.accent);
     // One disc a day; while someone is opted in, a bar runs through the days.
     const h = P * 0.42;
     ctx.fillStyle = css(col.bg, col.strong, 0.07);
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { bar(r, c, c, h); ctx.fill(); }
-    // The outlines come first, so that bars that touch become one.
-    const w = Math.max(1.2, P / 40), bars = sliding();
-    ctx.fillStyle = css(col.bg, col.sand, 0.26); ctx.strokeStyle = css(col.bg, col.sand, 0.8); ctx.lineWidth = 2 * w;
-    for (const [r, a, b, size = 1] of bars) { bar(r, a, b, (h - w / 2) * size); ctx.stroke(); }
-    for (const [r, a, b, size = 1] of bars) { bar(r, a, b, (h - w / 2) * size); ctx.fill(); }
+    const w = Math.max(1.2, P / 40);
+    ctx.fillStyle = css(col.bg, col.sand, 0.26); ctx.strokeStyle = css(col.bg, col.sand, 0.8); ctx.lineWidth = w;
+    for (const [r, a, b] of spans) { bar(r, a, b, h); ctx.fill(); ctx.stroke(); }
     ctx.lineWidth = Math.max(1.4, P / 30); ctx.strokeStyle = accent;
     ctx.lineJoin = 'round';
     for (const [e, v] of verdict) if (!v.ok) { const s = P * 0.27; envelope(cx(e.c), cy(e.r), s); ctx.stroke(); flap(cx(e.c), cy(e.r), s); }
@@ -191,7 +162,7 @@
   function describe({ r, c }) {
     const e = emails.find((m) => m.r === r && m.c === c), v = verdict.get(e), ok = optedIn(r, c);
     const email = v ? `, email ${v.ok ? 'sent' : `blocked${v.why ? `, ${v.why}` : ''}`}` : '';
-    return `${NAMES[r]}, ${dayName(c)}: ${ok ? '' : 'not '}opted in${email}. Opt ${ok ? 'out' : 'in'} from here`;
+    return `${NAMES[r]}, ${dayName(c)}: ${ok ? '' : 'not '}opted in${email}. Opt ${ok ? 'out' : 'in'}`;
   }
   const counts = () => `${verdict.size - bad()} sent, ${bad()} blocked.`;
   function say() {
@@ -204,7 +175,7 @@
 
   // The hint for the keys, in the place of the reset button.
   const showHint = () => { hint.hidden = !sel || !reset.hidden; };
-  // A hand taps on a day until the visitor has found the grid.
+  // A hand hints at the drag until the visitor has found the grid.
   const found = () => { tap.hidden = touched = true; };
 
   /* ---- The days as buttons: nothing to see, but they take clicks, keys and screen readers ---- */
@@ -234,16 +205,26 @@
   }
   $$('[name=rule]').forEach((i) => i.addEventListener('change', () => { clearTimeout(intro); setRule(+i.value); readout.textContent = counts(); }));
 
-  function act({ r, c }) {
-    const ok = optedIn(r, c);
-    slide = { r, a: c, b: until(r, c, C), on: !ok, t0: performance.now(), t: 0 };
-    found();
-    days.fill(!ok, r * MAXC + c, r * MAXC + until(r, c, MAXC) + 1);
+  // Switches the days from the first one, at, to the last one, c, to what the first
+  // one was not. Going back frees the days passed: they are again as before.
+  let drag = null;
+  const begin = (at) => { drag = { ...at, on: !optedIn(at.r, at.c), before: [...days] }; };
+  function reach(c) {
+    if (drag.to === c) return;
+    drag.to = c; found();
+    const row = drag.r * MAXC;
+    days = [...drag.before]; days.fill(drag.on, row + Math.min(drag.c, c), row + Math.max(drag.c, c) + 1);
     layout(false);
-    readout.textContent = `${NAMES[r]} is ${ok ? 'not ' : ''}opted in from ${dayName(c)}. ${counts()}`;
+  }
+  function finish() {
+    if (drag?.to !== undefined) {
+      const [a, b] = [drag.c, drag.to].sort((x, y) => x - y);
+      readout.textContent = `${NAMES[drag.r]} is ${drag.on ? '' : 'not '}opted in ${a === b ? `on ${dayName(a)}` : `from ${dayName(a)} to ${dayName(b)}`}. ${counts()}`;
+    }
+    drag = null;
   }
   reset.addEventListener('click', () => {
-    slide = null;
+    drag = null;
     days = [...original];
     layout(false); readout.textContent = `Reset. ${counts()}`;
     cells.find((b) => b.tabIndex === 0).focus({ preventScroll: true });
@@ -251,16 +232,35 @@
 
   const cellAt = (ev) => {
     const o = poster.getBoundingClientRect(), c = Math.floor((ev.clientX - o.left - X) / P), r = Math.floor((ev.clientY - o.top - Y) / P);
-    return r >= 0 && r < R && c >= 0 && c < C ? { r, c } : null;
+    return { r, c, in: r >= 0 && r < R && c >= 0 && c < C };
   };
-  plot.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) act(place(b)); });
+  // A drag stays in its row. Up and down scrolls on a touch screen (touch-action in
+  // home.css): the browser then takes the pointer away before anything has changed.
+  let dragged = false; // the click that ends a drag is not one
+  plot.addEventListener('pointerdown', (ev) => {
+    const at = cellAt(ev);
+    dragged = false; if (drag) finish();
+    if (at.in && ev.isPrimary && ev.button === 0) begin(at);
+  });
   plot.addEventListener('pointermove', (ev) => {
+    const at = cellAt(ev);
+    if (drag && ev.isPrimary && ev.buttons) {
+      const c = Math.min(C - 1, Math.max(0, at.c));
+      if (!dragged && c !== drag.c) { dragged = true; plot.setPointerCapture(ev.pointerId); }
+      if (dragged) { reach(c); at.r = drag.r; at.c = c; at.in = true; }
+    }
     if (ev.pointerType !== 'mouse') return;
-    const cell = cellAt(ev);
+    const cell = at.in ? at : null;
     if (cell?.r !== hover?.r || cell?.c !== hover?.c) { hover = cell; if (cell) found(); kick(); }
   });
+  for (const type of ['pointerup', 'pointercancel']) plot.addEventListener(type, () => { if (dragged) finish(); else drag = null; });
+  plot.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b || (dragged && ev.detail)) return;
+    const at = place(b); begin(at); reach(at.c); finish();
+  });
   plot.addEventListener('pointerleave', () => { if (hover) { hover = null; kick(); } });
-  // Tab reaches one day, the arrow keys the others.
+  // Tab reaches one day, the arrow keys the others. With Shift they switch the days on the way.
   plot.addEventListener('keydown', (ev) => {
     const b = ev.target.closest('button');
     if (!b || ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -268,8 +268,11 @@
     const to = { ArrowLeft: [r, c - 1], ArrowRight: [r, c + 1], ArrowUp: [r - 1, c], ArrowDown: [r + 1, c], Home: [r, 0], End: [r, C - 1] }[ev.key];
     if (!to) return;
     ev.preventDefault();
-    button({ r: Math.min(R - 1, Math.max(0, to[0])), c: Math.min(C - 1, Math.max(0, to[1])) }).focus();
+    const at = { r: Math.min(R - 1, Math.max(0, to[0])), c: Math.min(C - 1, Math.max(0, to[1])) };
+    if (ev.shiftKey && at.r === r) { if (!drag) begin({ r, c }); reach(at.c); } else finish();
+    button(at).focus();
   });
+  plot.addEventListener('keyup', (ev) => { if (ev.key === 'Shift') finish(); });
   plot.addEventListener('focusin', (ev) => {
     for (const b of cells) b.tabIndex = b === ev.target ? 0 : -1;
     sel = ev.target.matches(':focus-visible') ? place(ev.target) : null;
@@ -293,7 +296,7 @@
     plot.style.setProperty('--p', `${P}px`);
     tap.style.cssText = `left: ${X + START.c * P}px; top: ${Y + START.r * P}px; width: ${P}px; height: ${P}px;`;
     tap.hidden = touched;
-    hover = slide = null;
+    hover = drag = null;
     $('.days').style.setProperty('--p', `${P}px`);
     sprites.clear(); setRule(rule, false);
     for (const s of sprites.values()) s.cur = { ...s.to }, s.done = true;

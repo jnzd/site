@@ -8,6 +8,7 @@
   const prev = document.querySelector('.deck-nav [data-go="-1"]');
   const next = document.querySelector('.deck-nav [data-go="1"]');
   let cur = -1, queued = false;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
   let aim = null, aimTimer; // the slide a smooth scroll is on its way to
 
   // Closing goes back to the page the reader was opened from (the home page,
@@ -60,7 +61,7 @@
   function go(i, behavior = 'smooth') {
     i = Math.max(0, Math.min(sheets.length - 1, i));
     // Full screen: no sliding, the next slide just appears (with a short fade).
-    if (document.body.classList.contains('full')) behavior = 'instant';
+    if (document.body.classList.contains('full') || still.matches) behavior = 'instant';
     clearTimeout(aimTimer);
     aim = wide && behavior === 'smooth' ? i : null;
     if (aim !== null) aimTimer = setTimeout(() => { aim = null; }, 1000);
@@ -141,7 +142,6 @@
       lock = e.timeStamp + 350;
       step(Math.sign(e.deltaY));
     }, { passive: false });
-    box.focus({ preventScroll: true });
   }
 
   function fromHash() { return Number(location.hash.match(/^#p(\d+)$/)?.[1]) || 0; }

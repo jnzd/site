@@ -2,7 +2,7 @@
 // days have a marketing email. A bar runs through the days on which someone is
 // opted in. The rule chosen on the page judges each email from the bars and the
 // earlier emails; nothing about the verdicts is drawn by hand. A click on a day
-// switches that person from that day on, until their next change.
+// switches that person from that day to the end of the bar, or up to the next bar.
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const poster = $('.poster'), cv = poster.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -12,7 +12,7 @@
 
   /* ---- The log ---- */
   // Two weeks from a Monday, one character a day; phones show the first ten days.
-  // m: an email. The changes: g opts in, w opts out, before that day's email.
+  // m: an email; g: opts in; w: opts out.
   const NAMES = ['Alice', 'Bob', 'Carol', 'Dave', 'Eve'];
   const DAYS = [
     'g...m..mw.m..m',
@@ -24,27 +24,14 @@
   const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const dayName = (c) => (c < 7 ? '' : 'the second ') + WEEKDAYS[c % 7];
   const START = { r: 4, c: 0 };
-  const id = (r, c) => r * MAXC + c;
-  const emails = [], original = new Map();
-  DAYS.forEach((row, r) => [...row].forEach((k, c) => { if (k === 'm') emails.push({ r, c }); else if (k !== '.') original.set(id(r, c), k); }));
-  const log = new Map(original); // the changes, by day
+  const emails = [], original = []; // original: is this person opted in on this day, row by row
+  DAYS.forEach((row, r) => { let on = false; [...row].forEach((k, c) => { if (k === 'm') emails.push({ r, c }); else if (k !== '.') on = k === 'g'; original.push(on); }); });
+  let days = [...original];
+  const optedIn = (r, c) => days[r * MAXC + c];
+  // The last day of the bar, or of the gap, that this day is in.
+  const until = (r, c, end) => { const on = optedIn(r, c); while (c + 1 < end && optedIn(r, c + 1) === on) c++; return c; };
 
   /* ---- The rules: 0 all, 1 opt-in, 2 opt-in and at most one a week ---- */
-  // NOT opts_out SINCE opts_in, for one person at one day: the later of the two decides.
-  function optedIn(r, day, changes = log) {
-    let c = day;
-    while (c >= 0 && !changes.has(id(r, c))) c--;
-    if (c < 0) return { ok: false, why: 'hasn’t opted in' };
-    const ok = changes.get(id(r, c)) === 'g';
-    return { ok, why: `opted ${ok ? 'in' : 'out'} on ${dayName(c)}` };
-  }
-  // The last day that a click on this day would switch.
-  function until({ r, c }) {
-    const { ok } = optedIn(r, c);
-    while (c + 1 < C && !(log.has(id(r, c + 1)) && optedIn(r, c + 1).ok !== ok)) c++;
-    return c;
-  }
-
   let R = NAMES.length, C = 0, P = 0, X = 0, Y = 0, W = 0, H = 0, names = 0, rule = 0;
   let verdict = new Map(), spans = [], rem = 1;
 
@@ -52,13 +39,13 @@
     verdict = new Map(); spans = [];
     for (let r = 0; r < R; r++) {
       for (let c = 0, s = -1; c <= C; c++) {
-        const ok = c < C && optedIn(r, c).ok;
+        const ok = c < C && optedIn(r, c);
         if (s >= 0 && !ok) { spans.push([r, s, c - 1]); s = -1; }
         if (ok && s < 0) s = c;
       }
       let sent = -Infinity; // the last email this person received
       for (const e of emails) if (e.r === r && e.c < C) {
-        let v = rule ? optedIn(r, e.c) : { ok: true, why: '' };
+        let v = { ok: !rule || optedIn(r, e.c) };
         if (rule === 2 && v.ok) { if (e.c - sent < WEEK) v = { ok: false, why: `already got one on ${dayName(sent)}` }; else sent = e.c; }
         verdict.set(e, v);
       }
@@ -169,7 +156,7 @@
   function sliding() {
     if (!slide) return spans;
     const { r, a, b, on, t } = slide, end = a - 1 + (b - a + 1) * (on ? t : 1 - t);
-    const inside = (c) => c >= a && c <= b, opted = (c) => c >= 0 && c < C && !inside(c) && optedIn(r, c).ok;
+    const inside = (c) => c >= a && c <= b, opted = (c) => c >= 0 && c < C && !inside(c) && optedIn(r, c);
     const bars = spans.filter((s) => s[0] !== r);
     for (let c = 0, s = -1; c <= C; c++) {
       if (s >= 0 && !opted(c)) { bars.push([r, s, c === a ? end : c - 1]); s = -1; }
@@ -202,15 +189,15 @@
   /* ---- Words: the counts, and for screen readers what is on a day ---- */
   const bad = () => [...verdict.values()].filter((v) => !v.ok).length;
   function describe({ r, c }) {
-    const e = emails.find((m) => m.r === r && m.c === c), v = verdict.get(e), { ok } = optedIn(r, c);
-    const email = v ? `, email ${v.ok ? 'sent' : `blocked${rule === 2 && ok ? `, ${v.why}` : ''}`}` : '';
+    const e = emails.find((m) => m.r === r && m.c === c), v = verdict.get(e), ok = optedIn(r, c);
+    const email = v ? `, email ${v.ok ? 'sent' : `blocked${v.why ? `, ${v.why}` : ''}`}` : '';
     return `${NAMES[r]}, ${dayName(c)}: ${ok ? '' : 'not '}opted in${email}. Opt ${ok ? 'out' : 'in'} from here`;
   }
   const counts = () => `${verdict.size - bad()} sent, ${bad()} blocked.`;
   function say() {
     const b = bad();
     $('.sent').textContent = verdict.size - b; $('.blocked').textContent = b;
-    const same = NAMES.every((_, r) => WEEKDAYS.concat(WEEKDAYS).every((_, c) => optedIn(r, c).ok === optedIn(r, c, original).ok));
+    const same = days.every((on, i) => on === original[i]);
     reset.hidden = same; showHint();
     for (const b of cells) b.setAttribute('aria-label', describe(place(b)));
   }
@@ -248,17 +235,16 @@
   $$('[name=rule]').forEach((i) => i.addEventListener('change', () => { clearTimeout(intro); setRule(+i.value); readout.textContent = counts(); }));
 
   function act({ r, c }) {
-    const { ok } = optedIn(r, c), k = id(r, c);
-    slide = { r, a: c, b: until({ r, c }), on: !ok, t0: performance.now(), t: 0 };
+    const ok = optedIn(r, c);
+    slide = { r, a: c, b: until(r, c, C), on: !ok, t0: performance.now(), t: 0 };
     found();
-    // Taking back a change brings back what was there before it.
-    if (log.has(k) && optedIn(r, c - 1).ok !== ok) log.delete(k); else log.set(k, ok ? 'w' : 'g');
+    days.fill(!ok, r * MAXC + c, r * MAXC + until(r, c, MAXC) + 1);
     layout(false);
     readout.textContent = `${NAMES[r]} is ${ok ? 'not ' : ''}opted in from ${dayName(c)}. ${counts()}`;
   }
   reset.addEventListener('click', () => {
     slide = null;
-    log.clear(); for (const [k, e] of original) log.set(k, e);
+    days = [...original];
     layout(false); readout.textContent = `Reset. ${counts()}`;
     cells.find((b) => b.tabIndex === 0).focus({ preventScroll: true });
   });

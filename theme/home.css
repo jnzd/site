@@ -46,17 +46,14 @@
 .plot button { display: block; width: var(--p); height: var(--p); margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; }
 .lp .plot button:focus-visible { outline-color: transparent; }
 @media (max-width: 21.5rem) { .lp { --names: 2.9rem; } } /* keeps a day 24px wide */
-/* A hand that taps on a day: the days can be clicked. It stays, still, until the grid is used. */
-.tap { position: absolute; pointer-events: none; color: var(--strong); }
-.tap::before { content: ""; position: absolute; inset: 4%; border: 2px solid var(--strong); border-radius: 50%; }
-.lp .tap .icon { position: absolute; left: 30%; top: 38%; width: 82%; height: 82%; margin: 0; }
-.tap .icon path { fill: var(--bg); stroke-width: 1.1; }
+/* A small hand taps on a day, twice: the days can be clicked. It stays, still, until the grid is used. */
+.tap { position: absolute; pointer-events: none; color: var(--muted); }
+.lp .tap .icon { position: absolute; left: 26%; top: 28%; width: 54%; height: 54%; margin: 0; }
+.tap .icon path { stroke-width: 1.2; }
 @media (prefers-reduced-motion: no-preference) {
-  .tap::before { animation: tap-ring 1.6s 1.6s 4 backwards; }
-  .tap .icon { animation: tap-hand 1.6s 1.6s 4; transform-origin: 45% 10%; }
+  .tap .icon { animation: tap-hand 1.6s 2s 2; transform-origin: 45% 10%; }
 }
 @keyframes tap-hand { 0%, 50%, 100% { transform: none; } 20% { transform: translate(6%, 10%); } 32% { transform: scale(.88); } }
-@keyframes tap-ring { 0%, 30% { transform: scale(.7); opacity: 0; } 45% { transform: scale(.8); opacity: 1; } 100% { transform: none; opacity: 1; } }
 /* As high with the reset button or the hint for the keys as without them. */
 .under { position: relative; box-sizing: content-box; height: 44px; padding-bottom: 2.5rem; }
 /* The two weeks, over the grid: a letter for each day, and a line where the second week starts. */

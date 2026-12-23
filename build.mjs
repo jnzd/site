@@ -131,14 +131,12 @@ function renderContents(toc) {
   return `<nav class="contents" id="contents" popover aria-label="Contents">${html}${'</li></ul>'.repeat(depth)}</nav>`;
 }
 
-// Every chapter, section and subsection gets a tick (long, medium, short);
-// site.js positions them and adds the hover labels and the current trail.
-// It is for the mouse only: the contents menu lists the same
-// links, and passing them all twice would be tedious with a keyboard.
+// A ring for each chapter, like the years on the landing page, with the names
+// on hover. It is for the mouse only: the contents menu lists the same links,
+// and passing them all twice would be tedious with a keyboard.
 function renderRail(toc) {
-  return toc.map((s) =>
-    `<a class="l${s.level || 1}" href="#${esc(s.id)}" data-target="${esc(s.id)}" data-num="${esc(s.num || '')}" tabindex="-1"><span class="tick"></span><span class="name">${s.num ? s.num + ' ' : ''}${esc(s.text)}</span></a>`).join('')
-    + '<div class="rail-zone" aria-hidden="true"></div><div class="rail-trail" aria-hidden="true"><span class="c"></span><span class="s"></span></div>';
+  return toc.filter((s) => (s.level || 1) === 1).map((s) =>
+    `<a href="#${esc(s.id)}" tabindex="-1"><span class="name">${esc(s.text)}</span></a>`).join('');
 }
 
 // A talk (see lib/talk.mjs) becomes dist/<talk.path>/index.html, linked to its thesis.

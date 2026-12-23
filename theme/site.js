@@ -1,26 +1,19 @@
-// Section rail and reading progress.
+// Chapter line and reading progress.
 // Scrolling only reads window.scrollY: heading positions are measured once
 // (and again on resize or when fonts load), and only what changed is written.
 (() => {
   const rail = document.querySelector('.rail');
   const bar = document.querySelector('.progress');
   const post = document.querySelector('.post');
-  const links = rail ? [...rail.querySelectorAll('a')] : [];
-  const sections = links.map((a) => document.getElementById(a.dataset.target));
-  const levels = links.map((a) => Number(a.className.match(/l(\d)/)?.[1] || 1));
-  const names = links.map((a) => a.querySelector('.name').textContent);
-  const nums = links.map((a) => a.dataset.num || '');
-  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const trail = rail && rail.querySelector('.rail-trail');
-  const trailC = trail && trail.querySelector('.c');
-  const trailS = trail && trail.querySelector('.s');
-  // The contents menu lists the same sections in the same order.
+  // The rail lists the chapters, the contents menu every section.
+  const chapters = rail ? [...rail.querySelectorAll('a')] : [];
   const menu = document.getElementById('contents');
   const entries = menu ? [...menu.querySelectorAll('a')] : [];
-  let start = 0, span = 1, railH = 0;
-  let tops = [];  // each heading's position in the document, px
-  let pos = [];   // each tick's position on the rail, 0..1
-  let shownCurrent = -2, passedUpTo = -1, visible = null;
+  const targetOf = (a) => document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const sections = entries.map(targetOf), heads = chapters.map(targetOf);
+  let start = 0, span = 1;
+  let tops = [], marks = [];  // where the sections and the chapters start in the document, px
+  let shownCurrent = -1, shownChapter = -1, visible = null;
 
   // Measures everything first and writes afterwards, so the browser lays the
   // page out at most once per call.
@@ -29,118 +22,34 @@
     start = box.top + sy;
     // (Not offsetHeight: it leaves out the zoom that wide screens put on <main>.)
     span = Math.max(1, box.height - window.innerHeight * 0.5);
-    tops = sections.map((s) => s.getBoundingClientRect().top + sy);
-    pos = tops.map((t) => Math.min(1, Math.max(0, (t - start) / span)));
-    const railBox = rail && rail.getBoundingClientRect();
-    railH = rail ? railBox.height : 0;
-    // Free margin between the text column and the labels, for the trail.
-    if (rail) {
-      const textRight = box.right - parseFloat(getComputedStyle(post).paddingRight);
-      const labelRight = railBox.left - 14 - 9;
-      rail.style.setProperty('--room', Math.max(56, labelRight - textRight - 24) + 'px');
-    }
-    links.forEach((a, i) => { a.style.top = (pos[i] * 100) + '%'; });
-    passedUpTo = -1;
-    links.forEach((a) => a.classList.remove('passed'));
-    shownCurrent = -2;
+    const top = (s) => s.getBoundingClientRect().top + sy;
+    tops = sections.map(top);
+    marks = heads.map(top);
     update();
   }
 
+  // The last heading above a line in the document.
+  const lastAbove = (list, y) => { let i = -1; while (i + 1 < list.length && list[i + 1] <= y) i++; return i; };
+
   function update() {
-    const sy = window.scrollY;
-    const progress = Math.min(1, Math.max(0, (sy + window.innerHeight * 0.25 - start) / span));
-    if (bar) bar.style.setProperty('--p', progress.toFixed(4));
+    const sy = window.scrollY, line = sy + window.innerHeight * 0.3;
+    if (bar) bar.style.setProperty('--p', Math.min(1, Math.max(0, (sy + window.innerHeight * 0.25 - start) / span)).toFixed(4));
+    const current = lastAbove(tops, line);
+    if (current !== shownCurrent) {
+      entries[shownCurrent]?.removeAttribute('aria-current');
+      entries[current]?.setAttribute('aria-current', 'location');
+      shownCurrent = current;
+    }
     if (!rail) return;
-    rail.style.setProperty('--p', progress.toFixed(4));
-    rail.style.setProperty('--py', (progress * railH).toFixed(1) + 'px');
     const show = sy > window.innerHeight * 0.5;
     if (show !== visible) { rail.classList.toggle('visible', show); visible = show; }
-    // Ticks before the progress point are "passed" (positions are sorted).
-    let upTo = -1;
-    while (upTo + 1 < pos.length && pos[upTo + 1] <= progress) upTo++;
-    for (let i = Math.min(upTo, passedUpTo) + 1; i <= Math.max(upTo, passedUpTo); i++) links[i].classList.toggle('passed', i <= upTo);
-    passedUpTo = upTo;
-    // The current heading is the last one above 30% of the window.
-    const line = sy + window.innerHeight * 0.3;
-    let current = -1;
-    while (current + 1 < tops.length && tops[current + 1] <= line) current++;
-    if (current === shownCurrent) return;
-    for (const list of [links, entries]) {
-      list[shownCurrent]?.removeAttribute('aria-current');
-      list[current]?.setAttribute('aria-current', 'location');
-    }
-    shownCurrent = current;
-    if (trail) {
-      let chapter = current;
-      while (chapter > 0 && levels[chapter] !== 1) chapter--;
-      trailC.textContent = chapter >= 0 ? names[chapter] : '';
-      if (current > chapter) {
-        const n = nums[current], title = n ? names[current].slice(n.length).trim() : names[current];
-        trailS.innerHTML = n ? `<span class="num">${esc(n)}</span> ${esc(title)}` : esc(title);
-      } else trailS.textContent = '';
-    }
-  }
-
-  // Hovering in the band left of the line: the nearest tick (within 14px) is
-  // highlighted with its name (cut to the free margin); other ticks within
-  // 70px show their numbers in grey, fading with distance. In a long stretch with no ticks nearby, the closest tick above
-  // and below are shown instead. Labels never overlap: closer ones win.
-  // Work is done at most once per frame, with the rail measured on entry.
-  const zone = rail && rail.querySelector('.rail-zone');
-  if (zone) {
-    const RANGE = 70, HIT = 14, GAP = 15;
-    let lit = [], hot = -1, railTop = 0, lastY = null, pending = false;
-    const clear = () => {
-      lit.forEach((i) => {
-        links[i].classList.remove('hot', 'near');
-        const nm = links[i].querySelector('.name');
-        nm.style.opacity = '';
-        nm.textContent = names[i];
-      });
-      lit = [];
-      hot = -1;
-    };
-    const render = () => {
-      pending = false;
-      if (lastY === null) return;
-      clear();
-      const y = lastY - railTop;
-      const dist = pos.map((p, i) => ({ i, ty: p * railH, d: Math.abs(p * railH - y) })).sort((p, q) => p.d - q.d);
-      let pick = dist.filter((x) => x.d <= RANGE);
-      if (!pick.length) {
-        const above = dist.find((x) => x.ty < y), below = dist.find((x) => x.ty >= y);
-        pick = [above, below].filter(Boolean).map((x) => ({ ...x, far: true }));
-      }
-      const taken = [];
-      for (const x of pick) {
-        if (taken.some((t) => Math.abs(t - x.ty) < GAP)) continue;
-        taken.push(x.ty);
-        lit.push(x.i);
-        if (x === pick[0] && x.d <= HIT && !x.far) {
-          links[x.i].classList.add('hot');
-          hot = x.i;
-          const n = nums[x.i];
-          if (n) links[x.i].querySelector('.name').innerHTML = `<span class="num">${esc(n)}</span> ${esc(names[x.i].slice(n.length).trim())}`;
-          continue;
-        }
-        links[x.i].classList.add('near');
-        // Neighbours show only their number; only the nearest is named in full.
-        if (nums[x.i]) links[x.i].querySelector('.name').textContent = nums[x.i];
-        links[x.i].querySelector('.name').style.opacity = x.far ? 0.55 : Math.max(0.2, 1 - x.d / RANGE).toFixed(2);
-      }
-    };
-    zone.addEventListener('mouseenter', () => {
-      const r = rail.getBoundingClientRect();
-      railTop = r.top;
-      railH = r.height;
-      rail.classList.add('hovering');
-    });
-    zone.addEventListener('mousemove', (e) => {
-      lastY = e.clientY;
-      if (!pending) { pending = true; requestAnimationFrame(render); }
-    });
-    zone.addEventListener('mouseleave', () => { lastY = null; clear(); rail.classList.remove('hovering'); });
-    zone.addEventListener('click', () => { if (hot >= 0) links[hot].click(); });
+    // The rings are evenly spaced, so the line grows by one step a chapter.
+    const chapter = lastAbove(marks, line), next = marks[chapter + 1];
+    const part = chapter < 0 || next === undefined ? 0 : (line - marks[chapter]) / (next - marks[chapter]);
+    rail.style.setProperty('--p', (Math.max(0, chapter + part) / Math.max(1, marks.length - 1)).toFixed(4));
+    if (chapter === shownChapter) return;
+    chapters.forEach((a, i) => { a.classList.toggle('passed', i <= chapter); a.classList.toggle('now', i === chapter); });
+    shownChapter = chapter;
   }
 
   // The menu opens at the current section. Following a link closes it and puts

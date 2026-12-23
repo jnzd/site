@@ -1,13 +1,14 @@
-<!-- A sentence of the GDPR beside the Lex rule it became (as in the talk). A phrase and
-     its part of the rule share a colour. Also on the landing page (lib/home.mjs). -->
+<!-- A sentence of the GDPR and the Lex rule it became (as in the talk). A phrase and
+     its part of the rule share a colour, and where there is room the phrase is
+     repeated in front of that part (data-of). Also on the landing page (lib/home.mjs). -->
 <div class="pair">
 <figure><figcaption>GDPR, Article 5(1)(a)</figcaption>
 <p>Personal data shall be <b class="same-1">processed</b> <b class="same-2">lawfully</b>, <b class="same-3">fairly</b> and in a <b class="same-4">transparent</b> manner in relation to the data subject.</p></figure>
 <figure><figcaption>The same rule in Lex</figcaption>
 <pre>rule whenever
-  <b class="same-1">PersonalDataProcessing</b>(ep, x, z)
+  <b class="same-1" data-of="processed">PersonalDataProcessing</b>(ep, x, z)
 oblige
-  <b class="same-2">lawfulness</b>(ep)
-  <b class="same-3">fairness</b>(ep)
-  <b class="same-4">transparency</b>(ep)</pre></figure>
+  <b class="same-2" data-of="lawfully">lawfulness</b>(ep)
+  <b class="same-3" data-of="fairly">fairness</b>(ep)
+  <b class="same-4" data-of="transparent">transparency</b>(ep)</pre></figure>
 </div>

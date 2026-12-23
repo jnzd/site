@@ -168,7 +168,7 @@ strong { color: var(--strong); font-weight: 600; }
 .pair { display: grid; gap: 1.8rem; margin-top: 1.4rem; }
 .pair figure { margin: 0 !important; width: auto; min-width: 0; }
 .pair figcaption { margin: 0 0 0.5rem; text-align: left; font-size: 0.85rem; color: var(--muted); max-width: none; }
-.pair figure p { margin: 0; font-size: 1.3rem; line-height: 1.5; color: var(--strong); max-width: 24em; text-wrap: pretty; }
+.pair figure p { margin: 0; font-size: 1.3rem; line-height: 1.5; color: var(--strong); max-width: 30em; text-wrap: balance; }
 .pair pre { margin: 0; padding: 0; border: 0; background: none; overflow: visible; font: clamp(0.78rem, 3.7vw, 0.95rem)/1.7 var(--mono); color: var(--muted); }
 .pair b { font-weight: 600; transition: opacity 0.15s; }
 .pair pre b { font-weight: 400; }
@@ -183,7 +183,10 @@ strong { color: var(--strong); font-weight: 600; }
 .pair dd > span { display: inline-flex; align-items: center; gap: 0.45rem; }
 .pair s { color: var(--muted); }
 .pair dd .icon { width: 1.15em; height: 1.15em; margin: 0; }
-@media (min-width: 52rem) { .pair { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3rem; } }
+@media (min-width: 40rem) {
+  .pair pre { position: relative; padding-left: 9rem; }
+  .pair pre [data-of]::before { content: attr(data-of) / ""; position: absolute; left: 0; font-family: var(--sans); font-weight: 600; }
+}
 .motion-toggle { position: absolute; top: calc(100% + 0.25rem); right: 0; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
 .motion-toggle svg { width: 0.75rem; height: 0.75rem; }
 .motion-toggle:hover { color: var(--accent); border-color: var(--accent); }
@@ -390,115 +393,49 @@ a.ref { font-variant-numeric: tabular-nums; }
 .references .ref-link::before { content: "\2197\00a0"; }
 :target { scroll-margin-top: 2rem; }
 
-/* ---- Section rail (right edge) ---- */
+/* ---- Chapter line (right edge): a ring for each chapter, at even distances ---- */
 .rail {
   position: fixed;
-  top: 12vh;
-  bottom: 12vh;
+  top: 50%;
   right: 1.75rem;
-  width: 1px;
-  background: var(--line);
+  transform: translateY(-50%);
   opacity: 0;
   transition: opacity 0.3s;
   z-index: 10;
 }
-.rail.visible, .rail:focus-within { opacity: 1; }
-.rail::before {
-  /* filled part of the line; site.js sets --p (0..1) on the rail only, and
-     the fill scales on the compositor, so scrolling stays smooth */
+.rail.visible { opacity: 1; }
+.rail:not(.visible) { pointer-events: none; }
+/* The line from the first ring to the last, and over it the part that was
+   read: site.js sets --p (0..1), which scales it on the compositor. */
+.rail::before, .rail::after {
   content: "";
   position: absolute;
-  inset: 0 0 auto 0;
-  height: 100%;
-  transform: scaleY(var(--p, 0));
-  transform-origin: top;
-  will-change: transform;
-  background: var(--accent);
+  z-index: -1;
+  right: 5.25px;
+  top: 1.1rem;
+  bottom: 1.1rem;
+  width: 1.5px;
+  background: color-mix(in srgb, var(--strong) 22%, var(--bg));
 }
-.rail::after {
+.rail::after { background: var(--accent); transform: scaleY(var(--p, 0)); transform-origin: top; will-change: transform; }
+.rail a { display: flex; align-items: center; justify-content: flex-end; height: min(2.2rem, 6vh); color: var(--muted); font-size: 0.85rem; text-decoration: none; }
+.rail a::after {
   content: "";
-  position: absolute;
-  left: -5.5px;
-  top: -6px;
-  transform: translateY(var(--py, 0px));
-  will-change: transform;
+  flex: none;
   width: 12px;
   height: 12px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 2.5px solid var(--accent);
+  border: 2px solid var(--faint);
   background: var(--bg);
 }
-.rail:not(.visible) { pointer-events: none; }
-/* Ticks end at the line: long for chapters, medium for sections, short for
-   subsections. Each tick box is 14px wide, so all labels share one edge. */
-.rail a { position: absolute; right: 0; width: 14px; height: 9px; transform: translateY(-50%); }
-.rail .tick { position: absolute; right: 0; top: 4px; height: 1px; background: var(--faint); }
-.rail a.l1 .tick { width: 14px; }
-.rail a.l2 .tick { width: 9px; }
-.rail a.l3 .tick { width: 5px; }
-.rail a.passed .tick { background: var(--muted); }
-.rail a.hot .tick, .rail a:focus-visible .tick { background: var(--accent); }
-.rail .name {
-  position: absolute;
-  right: calc(100% + 0.55rem);
-  top: 50%;
-  transform: translateY(-50%);
-  font: 0.72rem var(--mono);
-  color: var(--muted);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.08s linear;
-  pointer-events: none;
-}
-.rail a.near .name, .rail a.hot .name, .rail a:focus-visible .name {
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  padding: 0.3rem 0.3rem 0.3rem 1.2rem;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.2rem), linear-gradient(to bottom, transparent, #000 0.3rem, #000 calc(100% - 0.3rem), transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 1.2rem), linear-gradient(to bottom, transparent, #000 0.3rem, #000 calc(100% - 0.3rem), transparent);
-  mask-composite: intersect;
-}
-/* The highlighted name is cut to the free margin like the trail: number
-   bright, title grey. */
-.rail a.hot .name { max-width: var(--room, 12rem); overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-.rail a.hot .name .num { color: var(--text); }
-.rail a.hot .name, .rail a:focus-visible .name { opacity: 1; color: var(--text); }
-/* Hovering anywhere in this band left of the line names the nearest tick. */
-.rail-zone { position: absolute; top: -6px; bottom: -6px; right: 0; width: 9rem; cursor: pointer; }
-/* Where you are: chapter above, current section below, riding with the dot. */
-.rail-trail {
-  position: absolute;
-  right: calc(14px + 0.55rem);
-  top: 0;
-  transform: translateY(calc(var(--py, 0px) - 50%));
-  text-align: right;
-  pointer-events: none;
-  will-change: transform;
-  transition: opacity 0.1s ease;
-  /* soft plate so the label stays legible over figures wider than the text:
-     frosted and rounded, fading out on its left edge rather than a hard box */
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  padding: 0.4rem 0.3rem 0.45rem 1.6rem;
-  /* fades out on the left, top and bottom edges */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.6rem), linear-gradient(to bottom, transparent, #000 0.4rem, #000 calc(100% - 0.4rem), transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 1.6rem), linear-gradient(to bottom, transparent, #000 0.4rem, #000 calc(100% - 0.4rem), transparent);
-  mask-composite: intersect;
-}
-/* Both lines are cut to the free margin (--room, measured by site.js), so the
-   label never runs into the text. The section number stays bright and the
-   title is grey, so the number survives even in a narrow margin. */
-.rail-trail > span { display: block; white-space: nowrap; font-family: var(--mono); max-width: var(--room, 12rem); margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
-.rail-trail .c { font-size: 0.66rem; letter-spacing: 0.04em; color: var(--muted); }
-.rail-trail .s { font-size: 0.72rem; color: var(--muted); }
-.rail-trail .s .num { color: var(--text); }
-.rail-trail .s:empty { display: none; }
-.rail.hovering .rail-trail { opacity: 0; }
+.rail a.passed::after { border-color: var(--accent); }
+.rail a.now::after { background: var(--accent); }
+.rail a.now { color: var(--strong); }
+.rail a:hover { color: var(--accent); }
+/* The names cover a figure or text that reaches this far. */
+.rail .name { display: none; padding: 0.2rem 0.75rem; white-space: nowrap; background: var(--bg); border-radius: 1rem; }
+.rail:hover .name { display: block; }
 @media (max-width: 68rem) { .rail { display: none; } }
 
 /* Thin progress bar, shown where the rail is hidden. */
@@ -746,8 +683,6 @@ body.deck .slide-frame { width: calc(960px * var(--deck-z, 1)); position: relati
 body.deck .slide-frame:has(.part) { margin-top: 5rem; }
 body.deck .slide { height: auto; min-height: 540px; zoom: var(--deck-z, 1); border: 1px solid var(--line); border-radius: calc(12px / var(--deck-z, 1)); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12); }
 body.deck .talk-intro { text-align: center; }
-/* The cards reach almost to the rail: its label for the current slide would cover them. */
-body.deck .rail-trail { display: none; }
 /* A Present button that stays in view once the title is scrolled away: it
    glides from the title's Present button into the top-left corner (talk.js). */
 .present-fab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.45rem; font: 600 0.85rem var(--sans); color: var(--bg); background: var(--strong); border: 0; border-radius: 999px; padding: 0.38rem 0.95rem; cursor: pointer; opacity: 0; visibility: hidden; transition: visibility 0s 0.15s; }

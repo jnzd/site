@@ -39,36 +39,60 @@
 .key { display: flex; flex-wrap: wrap; column-gap: .6rem; font-size: clamp(.72rem, 3.5vw, .875rem); line-height: 1.6; padding-top: 1rem !important; }
 .key b { color: var(--strong); font-variant-numeric: tabular-nums; margin-right: -.1em; }
 .key span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
-.plot { --cell: calc((100vw - 2 * var(--m) - var(--names)) / 10); height: calc(5 * var(--cell)); padding-left: var(--names); margin: .5rem var(--m) 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.plot { --cell: calc((100vw - 2 * var(--m) - var(--names)) / 10); height: calc(5 * var(--cell)); padding-left: var(--names); margin: .2rem var(--m) 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+/* The days are drawn on the canvas, with their focus ring; the buttons over them are clear. */
+.plot [role="row"] { display: flex; }
+.plot button { display: block; width: var(--p); height: var(--p); margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; }
+.lp .plot button:focus-visible { outline-color: transparent; }
+@media (max-width: 21.5rem) { .lp { --names: 2.9rem; } } /* keeps a day 24px wide */
+/* A hand that taps on a day: the days can be clicked. It stays, still, until the grid is used. */
+.tap { position: absolute; pointer-events: none; color: var(--strong); }
+.tap::before { content: ""; position: absolute; inset: 4%; border: 2px solid var(--accent); border-radius: 50%; }
+.lp .tap .icon { position: absolute; left: 30%; top: 38%; width: 82%; height: 82%; margin: 0; }
+.tap .icon path { fill: var(--bg); stroke-width: 1.1; }
+@media (prefers-reduced-motion: no-preference) {
+  .tap::before { animation: tap-ring 1.6s 1.6s 4 backwards; }
+  .tap .icon { animation: tap-hand 1.6s 1.6s 4; transform-origin: 45% 10%; }
+}
+@keyframes tap-hand { 0%, 50%, 100% { transform: none; } 20% { transform: translate(6%, 10%); } 32% { transform: scale(.88); } }
+@keyframes tap-ring { 0%, 30% { transform: scale(.7); opacity: 0; } 45% { transform: scale(.8); opacity: 1; } 100% { transform: none; opacity: 1; } }
 .under { position: relative; padding-bottom: 2.5rem; }
-.days { display: flex; justify-content: space-between; height: 2rem; align-items: center; font-size: .8rem; color: var(--muted); padding-left: var(--names) !important; box-sizing: border-box; max-width: 100%; }
+/* The two weeks, over the grid: a letter for each day, and a line where the second week starts. */
+.days { display: flex; padding: .6rem 0 0 var(--names) !important; margin-inline: var(--m) !important; font-size: .8rem; line-height: 1.5; color: var(--muted); }
+.days span { flex: none; width: var(--p); text-align: center; }
+.days span:nth-child(n + 11) { display: none; }
+.days span:nth-child(8) { box-shadow: -1px 0 var(--rule-line); }
 .k-sent .icon rect { fill: currentColor; } .k-sent .icon path { stroke: var(--bg); }
 .k-stop .icon { color: var(--red); }
 .hint, .reset { font: inherit; font-size: 1rem; min-height: 44px; display: inline-flex; align-items: center; gap: .5rem; color: var(--text); }
 .reset { background: none; border: 0; padding: 0; cursor: pointer; }
 .reset:hover { color: var(--accent); }
-.lp :is(.hint, .reset)[hidden] { display: none; }
+.lp :is(.hint, .reset, .tap)[hidden] { display: none; }
 
 /* Wide enough for the name on one line (tablets, phones held sideways). */
 @media (min-width: 40rem) {
   .poster h1 { font-size: 17.2vw; white-space: nowrap; }
   .poster h1 span { display: inline; }
   .lp { --names: 5rem; }
+  .days span:nth-child(n) { display: block; }
   .plot { --cell: calc((100vw - 2 * var(--m) - var(--names)) / 14); }
 }
 
 /* Without JavaScript the poster is the name and the works. */
-html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display: none; }
+html:not(.js) :is(.side, .lead, .key, .days, .plot, .tap, .under, .poster > canvas) { display: none; }
+
+/* On paper too: the grid would keep the colours of the screen. */
+@media print { .poster > :is(.side, .lead, .key, .days, .plot, .tap, .under, canvas) { display: none; } }
 
 /* ---- Desktop: rules left, grid right ---- */
 @media (min-width: 60rem) {
   .lp { --m: 1.5rem; --side: max(30vw, 23rem); }
   .lp-nav { padding-inline: 1.5rem; }
-  .poster { display: grid; grid-template: auto auto auto auto auto / var(--side) minmax(0, 1fr); padding-top: 3.25rem; }
+  .poster { display: grid; grid-template: auto auto auto auto auto auto / var(--side) minmax(0, 1fr); padding-top: 3.25rem; }
   .top { grid-area: 1 / 1 / 2 / -1; display: flex; justify-content: space-between; align-items: flex-end; gap: 2.5vw; }
   .poster h1 { flex: none; font-size: 13.4vw; line-height: .72; padding-bottom: .26em; }
   .role { font-size: clamp(.95rem, 1.15vw, 1.6rem); padding-bottom: 3.1vw !important; min-width: 0; text-wrap: pretty; }
-  .side { grid-area: 3 / 1 / 6 / 2; display: flex; flex-direction: column; gap: .8rem; margin: 0 2rem 0 var(--m) !important; }
+  .side { grid-area: 3 / 1 / 7 / 2; display: flex; flex-direction: column; gap: .8rem; margin: 0 2rem 0 var(--m) !important; }
   .rules { margin: 0 !important; }
   .rules label { font-size: clamp(1.1rem, 1.25vw, 1.8rem); min-height: max(42px, 2.9vw); }
   .rules label:last-of-type { border-bottom: 1px solid var(--rule-line); }
@@ -76,9 +100,9 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display
   .lead h2 { font-size: clamp(1.9rem, 2.7vw, 3.8rem); }
   .key b { min-width: 1.15em; text-align: right; }
   .key { grid-area: 3 / 2; column-gap: 1.2rem; margin: 0 !important; padding: 0 !important; font-size: clamp(.95rem, 1vw, 1.35rem); }
-  .plot { grid-area: 4 / 2; margin: .5rem 0 0; --cell: min((100vw - var(--side) - var(--names) - var(--m)) / 14, max(2.9rem, 6.6svh)); }
-  .under { grid-area: 5 / 2; margin: 0 var(--m) 0 0 !important; }
-  .days { font-size: clamp(.85rem, .9vw, 1.25rem); }
+  .plot { grid-area: 5 / 2; margin: .2rem 0 0; --cell: min((100vw - var(--side) - var(--names) - var(--m)) / 14, max(2.9rem, 6.6svh)); }
+  .under { grid-area: 6 / 2; margin: 0 var(--m) 0 0 !important; }
+  .days { grid-area: 4 / 2; margin: 0 !important; padding-top: 1rem !important; font-size: clamp(.85rem, .9vw, 1.25rem); }
 }
 
 @media (min-width: 60rem) and (max-width: 75rem) { .role { font-size: .85rem; } }

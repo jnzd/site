@@ -37,7 +37,7 @@
   }
 
   let R = NAMES.length, C = 0, P = 0, X = 0, Y = 0, W = 0, H = 0, names = 0, rule = 0;
-  let rows = [], verdict = new Map(), spans = [];
+  let rows = [], verdict = new Map(), spans = [], rem = 1;
 
   function judge() {
     rows = Array.from({ length: R }, () => []);
@@ -61,15 +61,21 @@
   /* ---- Drawing: each event is a sprite; a blocked email shrinks away and leaves its outline ---- */
   const col = {}, sans = getComputedStyle(document.body).fontFamily;
   const sprites = new Map(); // event -> sprite
-  // hover: the day under the mouse; sel: the day the arrow keys are on.
+  // hover: the day under the mouse; sel: the day that has the keyboard focus.
   let intro = 0, raf = 0, hover = null, sel = null, touched = false;
   // A copy of the marks at rest, made when something is first pointed at, so that
   // moving the outline redraws one image, not every mark.
   const still = document.createElement('canvas'), stillCtx = still.getContext('2d');
   let resting = false;
 
+  const forced = matchMedia('(forced-colors: active)');
   function colours() {
     const s = getComputedStyle(document.documentElement);
+    if (forced.matches) { // the visitor's own colours
+      const b = getComputedStyle(document.body), rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+      col.strong = col.muted = col.accent = rgb(b.color); col.bg = rgb(b.backgroundColor);
+      return;
+    }
     for (const k of ['strong', 'muted', 'accent', 'bg']) {
       const h = s.getPropertyValue('--' + k).trim().slice(1);
       col[k] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -131,18 +137,21 @@
       if (hover && !busy) { still.width = cv.width; still.height = cv.height; stillCtx.drawImage(cv, 0, 0); resting = true; }
     }
     // The day being pointed at, or the suggested first one, shows what a click adds.
-    const at = hover || sel || (touched ? null : START);
+    const marked = [sel, hover].filter(Boolean);
+    if (!marked.length && !touched) marked.push(START);
     ctx.textBaseline = 'middle';
     for (let r = 0; r < R; r++) {
-      const on = at && at.r === r;
-      ctx.font = `${on ? 600 : 400} ${Math.min(22, Math.max(15, P * 0.34))}px ${sans}`;
+      const on = marked.some((m) => m.r === r);
+      ctx.font = `${on ? 600 : 400} ${Math.max(15, Math.min(15 * rem, P * 0.9), Math.min(22, P * 0.34))}px ${sans}`;
       ctx.fillStyle = css(on ? col.strong : col.muted); ctx.fillText(NAMES[r], X - names, cy(r) + 1);
     }
-    if (!at) return;
-    ctx.strokeStyle = css(col.strong); ctx.lineWidth = at === hover ? 1.5 : 2;
-    ctx.beginPath(); ctx.arc(cx(at.c), cy(at.r), P * 0.46, 0, 7); ctx.stroke();
-    const k = next(at);
-    if (k) mark(k, cx(at.c), cy(at.r), P * 0.2, css(col.bg, col.strong, 0.55));
+    for (const at of marked) {
+      // The focus is a vermilion ring, as on the rest of the page.
+      ctx.strokeStyle = css(at === sel ? col.accent : col.strong); ctx.lineWidth = at === sel ? 3 : at === hover ? 1.5 : 2;
+      ctx.beginPath(); ctx.arc(cx(at.c), cy(at.r), P * 0.46, 0, 7); ctx.stroke();
+      const k = next(at);
+      if (k) mark(k, cx(at.c), cy(at.r), P * 0.2, css(col.bg, col.strong, 0.55));
+    }
   }
 
   function drawField() {
@@ -168,17 +177,38 @@
   /* ---- Words: the counts, and for screen readers what is on a day ---- */
   const bad = () => [...verdict.values()].filter((v) => !v.ok).length;
   function describe({ r, c }) {
-    const e = log.get(id(r, c)), who = NAMES[r], day = `Day ${c + 1}: `, k = next({ r, c });
-    if (k) return `${day}empty. Enter: ${who} opts ${k === 'g' ? 'in' : 'out'}.`;
-    if (e.k !== 'm') return `${day}${who} opted ${e.k === 'g' ? 'in' : 'out'}. Enter removes this.`;
+    const e = log.get(id(r, c)), day = `${NAMES[r]}, day ${c + 1}: `, k = next({ r, c });
+    if (k) return `${day}empty. Opt ${k === 'g' ? 'in' : 'out'}`;
+    if (e.k !== 'm') return `${day}opted ${e.k === 'g' ? 'in' : 'out'}. Remove`;
     const v = verdict.get(e);
-    return `${day}the email to ${who} is ${v.ok ? 'sent' : 'blocked'}.${v.why ? ` ${who} ${v.why}.` : ''} Enter removes it.`;
+    return `${day}email ${v.ok ? 'sent' : `blocked, ${v.why}`}. Remove`;
   }
+  const counts = () => `${verdict.size - bad()} sent, ${bad()} blocked.`;
   function say() {
     const b = bad();
     $('.sent').textContent = verdict.size - b; $('.blocked').textContent = b;
     const same = log.size === original.size && [...log].every(([k, v]) => original.get(k) === v);
     reset.hidden = same; hint.hidden = !same;
+    for (const b of cells) b.setAttribute('aria-label', describe(place(b)));
+  }
+
+  /* ---- The days as buttons: nothing to see, but they take clicks, keys and screen readers ---- */
+  let cells = []; // row by row
+  const place = (b) => { const i = cells.indexOf(b); return { r: Math.floor(i / C), c: i % C }; };
+  const button = ({ r, c }) => cells[r * C + c];
+  const make = (role, parent) => { const e = document.createElement('div'); e.setAttribute('role', role); return parent.appendChild(e); };
+  function buildCells() {
+    plot.textContent = ''; cells = []; sel = null;
+    for (let r = 0; r < R; r++) {
+      const row = make('row', plot);
+      row.setAttribute('aria-label', NAMES[r]);
+      for (let c = 0; c < C; c++) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.tabIndex = -1;
+        make('gridcell', row).append(b); cells.push(b);
+      }
+    }
+    button(START).tabIndex = 0;
   }
 
   /* ---- Controls ---- */
@@ -187,55 +217,64 @@
     $$('[name=rule]').forEach((i) => { i.checked = +i.value === n; });
     layout(sweep);
   }
-  $$('[name=rule]').forEach((i) => i.addEventListener('change', () => { clearTimeout(intro); setRule(+i.value); }));
+  $$('[name=rule]').forEach((i) => i.addEventListener('change', () => { clearTimeout(intro); setRule(+i.value); readout.textContent = counts(); }));
 
   function act({ r, c }) {
-    const k = next({ r, c }), before = bad();
+    const k = next({ r, c });
     touched = true;
     if (k) put(r, c, k); else log.delete(id(r, c));
     layout(false);
-    const d = before - bad(), n = Math.abs(d);
-    readout.textContent = `${k ? `${NAMES[r]} opted ${k === 'g' ? 'in' : 'out'} on day ${c + 1}` : `Day ${c + 1} is empty`}. ${bad()} emails blocked${n ? `, ${n} ${d > 0 ? 'fewer' : 'more'}` : ''}.`;
+    readout.textContent = `${k ? `${NAMES[r]} opted ${k === 'g' ? 'in' : 'out'} on day ${c + 1}` : `${NAMES[r]}, day ${c + 1} is now empty`}. ${counts()}`;
   }
   reset.addEventListener('click', () => {
     log.clear(); for (const [k, e] of original) log.set(k, e);
-    touched = false; layout(false); plot.focus({ preventScroll: true });
+    touched = false; layout(false); readout.textContent = `Reset. ${counts()}`;
+    cells.find((b) => b.tabIndex === 0).focus({ preventScroll: true });
   });
 
   const cellAt = (ev) => {
     const o = poster.getBoundingClientRect(), c = Math.floor((ev.clientX - o.left - X) / P), r = Math.floor((ev.clientY - o.top - Y) / P);
     return r >= 0 && r < R && c >= 0 && c < C ? { r, c } : null;
   };
-  plot.addEventListener('click', (ev) => { const cell = cellAt(ev); if (cell) { sel = null; act(cell); } });
+  plot.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) act(place(b)); });
   plot.addEventListener('pointermove', (ev) => {
     if (ev.pointerType !== 'mouse') return;
     const cell = cellAt(ev);
-    plot.style.cursor = cell ? 'pointer' : '';
     if (cell?.r !== hover?.r || cell?.c !== hover?.c) { hover = cell; kick(); }
   });
   plot.addEventListener('pointerleave', () => { if (hover) { hover = null; kick(); } });
+  // Tab reaches one day, the arrow keys the others.
   plot.addEventListener('keydown', (ev) => {
-    const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[ev.key];
-    if (d) {
-      const s = sel || START;
-      sel = { r: Math.min(R - 1, Math.max(0, s.r + d[0])), c: Math.min(C - 1, Math.max(0, s.c + d[1])) };
-      readout.textContent = `${NAMES[sel.r]}. ${describe(sel)}`; kick();
-    } else if (ev.key === 'Enter' || ev.key === ' ') act(sel ||= { ...START });
-    else return;
+    const b = ev.target.closest('button');
+    if (!b || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const { r, c } = place(b);
+    const to = { ArrowLeft: [r, c - 1], ArrowRight: [r, c + 1], ArrowUp: [r - 1, c], ArrowDown: [r + 1, c], Home: [r, 0], End: [r, C - 1] }[ev.key];
+    if (!to) return;
     ev.preventDefault();
+    button({ r: Math.min(R - 1, Math.max(0, to[0])), c: Math.min(C - 1, Math.max(0, to[1])) }).focus();
   });
-  plot.addEventListener('blur', () => { if (sel) { sel = null; kick(); } });
+  const CLICK = hint.textContent;
+  plot.addEventListener('focusin', (ev) => {
+    for (const b of cells) b.tabIndex = b === ev.target ? 0 : -1;
+    sel = ev.target.matches(':focus-visible') ? place(ev.target) : null;
+    hint.textContent = sel ? 'Arrow keys pick a day, Enter changes it.' : CLICK; kick();
+  });
+  plot.addEventListener('focusout', () => { sel = null; hint.textContent = CLICK; kick(); });
 
   /* ---- Size and theme ---- */
   function size() {
     const o = poster.getBoundingClientRect(), b = plot.getBoundingClientRect();
+    if (!b.height) return; // hidden on paper
     if (o.width === W && o.height === H && b.height === plot.h) return;
     W = o.width; H = o.height; plot.h = b.height;
     const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * d); cv.height = Math.round(H * d); resting = false;
     names = parseFloat(getComputedStyle(plot).paddingLeft); C = matchMedia('(min-width: 40rem)').matches ? MAXC : 10;
+    rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+    if (cells.length !== R * C) buildCells();
     P = Math.min((b.width - names) / C, b.height / R);
     X = b.left - o.left + names; Y = b.top - o.top;
-    $('.last').textContent = `Day ${C}`; hover = sel = null;
+    plot.style.setProperty('--p', `${P}px`);
+    $('.last').textContent = `Day ${C}`; hover = null;
     $('.days').style.width = `${names + C * P}px`;
     sprites.clear(); setRule(rule, false);
     for (const s of sprites.values()) s.cur = { ...s.to }, s.done = true;
@@ -247,7 +286,7 @@
   new ResizeObserver(size).observe(poster);
   document.fonts?.ready.then(draw);
   new MutationObserver(recolour).observe(document.documentElement, { attributeFilter: ['data-theme'] });
-  matchMedia('(prefers-color-scheme: light)').addEventListener('change', recolour);
+  for (const m of [matchMedia('(prefers-color-scheme: light)'), forced]) m.addEventListener('change', recolour);
   // Start with every email in place, then let the first rule run over the days once.
   $$('[name=rule]').forEach((i) => { i.checked = +i.value === first; });
   if (calm.matches) setRule(first); else intro = setTimeout(() => setRule(first), 650);

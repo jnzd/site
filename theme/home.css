@@ -44,6 +44,11 @@
 .key b { color: var(--strong); font-variant-numeric: tabular-nums; margin-right: -.1em; }
 .key span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
 .plot { --cell: calc((100vw - 2 * var(--m) - var(--names)) / 10); height: calc(5 * var(--cell)); padding-left: var(--names); margin: .5rem var(--m) 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+/* The days are drawn on the canvas, with their focus ring; the buttons over them are clear. */
+.plot [role="row"] { display: flex; }
+.plot button { display: block; width: var(--p); height: var(--p); margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; }
+.lp .plot button:focus-visible { outline-color: transparent; }
+@media (max-width: 21.5rem) { .lp { --names: 2.9rem; } } /* keeps a day 24px wide */
 .under { position: relative; padding-bottom: 2.5rem; }
 .days { display: flex; justify-content: space-between; height: 2rem; align-items: center; font-size: .8rem; color: var(--muted); padding-left: var(--names) !important; box-sizing: border-box; max-width: 100%; }
 .k-sent .icon rect { fill: currentColor; } .k-sent .icon path { stroke: var(--bg); }
@@ -63,6 +68,9 @@
 
 /* Without JavaScript the poster is the name and the works. */
 html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display: none; }
+
+/* On paper too: the grid would keep the colours of the screen. */
+@media print { .poster > :is(.side, .lead, .key, .plot, .under, canvas) { display: none; } }
 
 /* ---- Desktop: rules left, grid right ---- */
 @media (min-width: 60rem) {

@@ -2,7 +2,7 @@
 // marketing email (m), an opt-in (g) or an opt-out (w). Rows are people, columns
 // are days. The rule chosen on the page judges each email from the events in its
 // row; nothing about the verdicts is drawn by hand. A click on an empty day opts
-// that person in or out, a click on an event removes it.
+// that person in or out, a click on an opt-in or opt-out removes it. The emails stay.
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const poster = $('.poster'), cv = poster.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -126,7 +126,8 @@
     else { const a = s * 0.62; line([[x - a, y - a], [x + a, y + a]]); line([[x + a, y - a], [x - a, y + a]]); }
   }
 
-  // What a click on this day would add: null where it removes something instead.
+  const isEmail = ({ r, c }) => log.get(id(r, c))?.k === 'm';
+  // What a click on this day would add: null where something is already there.
   const next = ({ r, c }) => (log.has(id(r, c)) ? null : optedIn(rows[r], c).ok ? 'w' : 'g');
 
   function draw(busy) {
@@ -182,7 +183,7 @@
     if (k) return `${day}empty. Opt ${k === 'g' ? 'in' : 'out'}`;
     if (e.k !== 'm') return `${day}opted ${e.k === 'g' ? 'in' : 'out'}. Remove`;
     const v = verdict.get(e);
-    return `${day}email ${v.ok ? 'sent' : `blocked, ${v.why}`}. Remove`;
+    return `${day}email ${v.ok ? 'sent' : `blocked, ${v.why}`}`;
   }
   const counts = () => `${verdict.size - bad()} sent, ${bad()} blocked.`;
   function say() {
@@ -190,7 +191,10 @@
     $('.sent').textContent = verdict.size - b; $('.blocked').textContent = b;
     const same = log.size === original.size && [...log].every(([k, v]) => original.get(k) === v);
     reset.hidden = same; showHint();
-    for (const b of cells) b.setAttribute('aria-label', describe(place(b)));
+    cells.forEach((b, i) => {
+      const at = { r: Math.floor(i / C), c: i % C };
+      b.setAttribute('aria-label', describe(at)); b.setAttribute('aria-disabled', isEmail(at));
+    });
   }
 
   // The hint for the keys, in the place of the reset button.
@@ -226,6 +230,7 @@
   $$('[name=rule]').forEach((i) => i.addEventListener('change', () => { clearTimeout(intro); setRule(+i.value); readout.textContent = counts(); }));
 
   function act({ r, c }) {
+    if (isEmail({ r, c })) return;
     const k = next({ r, c });
     found();
     if (k) put(r, c, k); else log.delete(id(r, c));
@@ -245,7 +250,8 @@
   plot.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) act(place(b)); });
   plot.addEventListener('pointermove', (ev) => {
     if (ev.pointerType !== 'mouse') return;
-    const cell = cellAt(ev);
+    let cell = cellAt(ev);
+    if (cell && isEmail(cell)) cell = null;
     if (cell?.r !== hover?.r || cell?.c !== hover?.c) { hover = cell; if (cell) found(); kick(); }
   });
   plot.addEventListener('pointerleave', () => { if (hover) { hover = null; kick(); } });

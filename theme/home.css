@@ -43,6 +43,7 @@
 /* The days are drawn on the canvas, with their focus ring; the buttons over them are clear. */
 .plot [role="row"] { display: flex; }
 .plot button { display: block; width: var(--p); height: var(--p); margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; }
+.plot button[aria-disabled="true"] { cursor: default; }
 .lp .plot button:focus-visible { outline-color: transparent; }
 @media (max-width: 21.5rem) { .lp { --names: 2.9rem; } } /* keeps a day 24px wide */
 /* A hand that taps on a day: the days can be clicked. It stays, still, until the grid is used. */

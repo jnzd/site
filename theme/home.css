@@ -19,6 +19,7 @@
 .top, .side, .key, .under { margin-inline: var(--m) !important; }
 .poster h1 { font-size: 32vw; line-height: .76; letter-spacing: -.055em; font-weight: 600; color: var(--strong); margin-left: -.05em; padding-bottom: .27em; }
 .poster h1 span { display: block; }
+.poster h1 span + span { margin-top: .09em; } /* keeps the l off the s above it */
 .role { font-size: 1rem; line-height: 1.4; }
 .lp .key .icon { width: 1.25em; height: 1.25em; margin: 0; }
 .lp .reset .icon { width: 1.1em; height: 1.1em; margin: 0; }

@@ -43,7 +43,6 @@
 /* The days are drawn on the canvas, with their focus ring; the buttons over them are clear. */
 .plot [role="row"] { display: flex; }
 .plot button { display: block; width: var(--p); height: var(--p); margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; }
-.plot button[aria-disabled="true"] { cursor: default; }
 .lp .plot button:focus-visible { outline-color: transparent; }
 @media (max-width: 21.5rem) { .lp { --names: 2.9rem; } } /* keeps a day 24px wide */
 /* A hand that taps on a day: the days can be clicked. It stays, still, until the grid is used. */
@@ -65,6 +64,7 @@
 .days span:nth-child(n + 11) { display: none; }
 .days span:nth-child(8) { box-shadow: -1px 0 var(--rule-line); }
 .k-sent .icon rect { fill: currentColor; } .k-sent .icon path { stroke: var(--bg); }
+.k-in::before { content: ""; width: 1.9em; height: 1em; box-sizing: border-box; border: 1.5px solid color-mix(in srgb, var(--sand) 80%, var(--bg)); border-radius: 1em; background: color-mix(in srgb, var(--sand) 26%, var(--bg)); }
 .k-stop .icon { color: var(--red); }
 .hint, .reset { font: inherit; font-size: 1rem; min-height: 44px; display: inline-flex; align-items: center; gap: .5rem; color: var(--text); }
 .reset { background: none; border: 0; padding: 0; cursor: pointer; }

@@ -11,7 +11,7 @@
 .lp label:has(:focus-visible) input { outline: 0; }
 .lp-nav { padding-inline: 1rem; }
 .lp-nav .site-name { color: var(--strong); font-size: 1rem; }
-.lp-nav .site-name { min-height: 44px; display: inline-flex; align-items: center; padding-right: .5rem; }
+.lp-nav .site-name { min-height: 44px; display: inline-flex; align-items: center; min-width: 44px; }
 
 /* ---- Poster, phone first ---- */
 .poster { position: relative; isolation: isolate; padding-top: 3rem; overflow: clip; }
@@ -84,7 +84,7 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display
 @media (min-width: 60rem) and (max-width: 75rem) { .role { font-size: .85rem; } }
 
 /* ---- Works: a line through the years, with a ring for each ---- */
-.works { padding: 2.5rem var(--m) 4rem; scroll-margin-top: 2rem; }
+.works { padding: 2.5rem var(--m) 4rem; }
 .works ol { list-style: none; }
 .work { position: relative; padding: 0 0 3.5rem 2rem; }
 .work::before { content: ""; position: absolute; left: 6px; top: .35rem; bottom: -.35rem; width: 1.5px; background: var(--rule-line); }

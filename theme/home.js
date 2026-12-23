@@ -58,7 +58,7 @@
     });
   }
 
-  /* ---- Drawing: each event is a sprite; a stopped email shrinks away and leaves its outline ---- */
+  /* ---- Drawing: each event is a sprite; a blocked email shrinks away and leaves its outline ---- */
   const col = {}, sans = getComputedStyle(document.body).fontFamily;
   const sprites = new Map(); // event -> sprite
   // hover: the day under the mouse; sel: the day the arrow keys are on.
@@ -172,11 +172,11 @@
     if (k) return `${day}empty. Enter: ${who} opts ${k === 'g' ? 'in' : 'out'}.`;
     if (e.k !== 'm') return `${day}${who} opts ${e.k === 'g' ? 'in' : 'out'}. Enter removes this.`;
     const v = verdict.get(e);
-    return `${day}the email to ${who} is ${v.ok ? 'sent' : 'stopped'}.${v.why ? ` ${who} ${v.why}.` : ''} Enter removes it.`;
+    return `${day}the email to ${who} is ${v.ok ? 'sent' : 'blocked'}.${v.why ? ` ${who} ${v.why}.` : ''} Enter removes it.`;
   }
   function say() {
     const b = bad();
-    $('.sent').textContent = verdict.size - b; $('.stopped').textContent = b;
+    $('.sent').textContent = verdict.size - b; $('.blocked').textContent = b;
     const same = log.size === original.size && [...log].every(([k, v]) => original.get(k) === v);
     reset.hidden = same; hint.hidden = !same;
   }
@@ -195,7 +195,7 @@
     if (k) put(r, c, k); else log.delete(id(r, c));
     layout(false);
     const d = before - bad(), n = Math.abs(d);
-    readout.textContent = `${k ? `${NAMES[r]} opts ${k === 'g' ? 'in' : 'out'} on day ${c + 1}` : `Day ${c + 1} is empty`}. ${bad()} emails stopped${n ? `, ${n} ${d > 0 ? 'fewer' : 'more'}` : ''}.`;
+    readout.textContent = `${k ? `${NAMES[r]} opts ${k === 'g' ? 'in' : 'out'} on day ${c + 1}` : `Day ${c + 1} is empty`}. ${bad()} emails blocked${n ? `, ${n} ${d > 0 ? 'fewer' : 'more'}` : ''}.`;
   }
   reset.addEventListener('click', () => {
     log.clear(); for (const [k, e] of original) log.set(k, e);

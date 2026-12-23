@@ -96,7 +96,7 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display
 .work::after { content: ""; position: absolute; left: 0; top: .28rem; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--red); background: var(--bg); }
 .work-year { font-weight: 600; font-size: 1.15rem; line-height: 1.2; color: var(--red); font-variant-numeric: tabular-nums; }
 .work-kind { padding-top: .3rem !important; }
-.work h3 { font-size: clamp(1.7rem, 7.6vw, 2.5rem); line-height: 1.04; letter-spacing: -.03em; font-weight: 600; color: var(--strong); padding: .2rem 0 .5rem; hyphens: manual; text-wrap: balance; }
+.work h3 { font-size: clamp(1.3rem, 5.6vw, 1.6rem); line-height: 1.2; letter-spacing: -.012em; font-weight: 400; color: var(--strong); padding: .2rem 0 .5rem; hyphens: manual; text-wrap: balance; }
 .work h3 a:hover { color: var(--accent); text-decoration: none; }
 .work-text { color: var(--muted); text-wrap: pretty; }
 .work-link { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; color: var(--strong) !important; font-weight: 600; }
@@ -104,7 +104,7 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display
 .work-link:hover { color: var(--accent) !important; text-decoration: none; }
 /* The sentence of the law and its Lex rule, phrase by phrase. */
 .weave { margin: 1.6rem 0 0 !important; line-height: 1.2; }
-.weave .law { display: block; font-size: clamp(1.15rem, 5.4vw, 1.7rem); font-weight: 600; letter-spacing: -.02em; color: var(--strong); }
+.weave .law { display: block; font-size: clamp(1.15rem, 5.4vw, 1.7rem); font-weight: 400; letter-spacing: -.02em; color: var(--strong); }
 .tie { display: flex; align-items: flex-end; margin: .35rem 0 .7rem; }
 .tie .law { flex: 0 1 auto; }
 .tie em { font-style: normal; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: .22em; }
@@ -116,15 +116,15 @@ html:not(.js) :is(.side, .lead, .key, .plot, .under, .poster > canvas) { display
 @media (min-width: 40rem) { .tie .args { display: inline; } }
 @media (min-width: 60rem) {
   .works { padding-top: 3.5rem; }
-  .work { display: grid; grid-template-columns: calc(var(--side) - 3.5rem) minmax(0, 1fr); padding: 0 0 5rem; --at: calc(var(--side) - 5rem); }
+  .work { display: grid; grid-template-columns: calc(var(--side) - 3.5rem) minmax(0, 1fr); padding: 0 0 4rem; --at: calc(var(--side) - 5rem); }
   .work::before { left: calc(var(--at) + 9px); top: 1.4vw; bottom: -1.4vw; }
-  .work:last-child::before { bottom: 5rem; }
+  .work:last-child::before { bottom: 4rem; }
   .work::after { left: var(--at); top: 1.05vw; width: 20px; height: 20px; border-width: 3px; }
   .work-year { font-size: 3.1vw; line-height: 1; letter-spacing: -.03em; }
   .work-body { padding-left: 1.5rem; }
   .work-kind { padding-top: .35vw !important; }
-  .work h3 { font-size: clamp(2rem, 2.9vw, 4rem); }
-  .weave .law { font-size: 1.7vw; }
+  .work h3 { font-size: clamp(1.6rem, 1.95vw, 2.8rem); }
+  .weave .law { font-size: 1.5vw; }
   .tie code { font-size: clamp(.9rem, 1.05vw, 1.4rem); width: 21em; }
   .tie i { margin: 0 1rem .5em; }
 }

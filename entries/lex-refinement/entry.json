@@ -32,7 +32,7 @@
     "title": "Lex: Turning Laws into Enforceable Security Policies",
     "venue": "ACM CCS 2026",
     "short": "Turning laws into security policies",
-    "text": "With François Hublet, Jakob Merane, Wei-En Hsieh, Srđan Krstić and David Basin",
+    "text": "François Hublet, Jakob Merane, Jonas Degelo, Wei-En Hsieh, Srđan Krstić and David Basin",
     "url": "https://doi.org/10.1145/3830454.3846777"
   },
   "tikzFigures": [

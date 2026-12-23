@@ -30,6 +30,7 @@ export function rel(from, to) {
   const href = [...up, ...(to ? to.split('/') : [])].join('/');
   return href ? href + '/' : './';
 }
+const yearOf = (date) => (String(date || '').match(/\d{4}/) || [''])[0];
 const rootOf = (p) => (p ? p.split('/').map(() => '../').join('') : '');
 
 function loadEntries() {
@@ -70,11 +71,10 @@ function renderThesis(entry) {
   const people = [meta.supervisor, meta.advisors].filter(Boolean).map((p) => `<span>${esc(p)}</span>`).join('');
   const byline = [
     meta.author && `<span class="author">${esc(meta.author)}</span>`,
-    `<span>${esc([meta.thesistype, entry.institution].filter(Boolean).join(', '))}</span>`,
     meta.date && `<span>${esc(meta.date)}</span>`,
   ].filter(Boolean).join('');
-  // The thesis PDF is the main action; a related paper gets a quieter button
-  // (its full title shows on hover).
+  // The thesis PDF is the main action; the rest are plain links (their full
+  // titles show on hover).
   const pub = entry.publication;
   const actions = [
     entry.pdf && `<a class="button primary" href="${esc(entry.pdf)}" title="The thesis as submitted (PDF)">${icon('pdf')}Read the PDF</a>`,
@@ -87,6 +87,7 @@ function renderThesis(entry) {
   const page = fillTemplate({
     lang: 'en', title: meta.title, subtitle: entry.subtitle || '', description: entry.subtitle || meta.title,
     author: meta.author, institution: [meta.department, entry.institution].filter(Boolean).join(', '), date: meta.date,
+    year: yearOf(meta.date), kind: entry.home?.kind || [meta.thesistype, entry.institution].filter(Boolean).join(', '),
     byline, people, actions, rail: renderRail(toc), railAttrs: 'aria-hidden="true"',
     siteHeader: siteHeader(rootOf(entry.path), contentsButton) + '\n' + renderContents(toc),
     heroVisual: entry.heroVisual ? fs.readFileSync(from(entry.heroVisual), 'utf8') : '', content: html,
@@ -130,14 +131,12 @@ function renderContents(toc) {
   return `<nav class="contents" id="contents" popover aria-label="Contents">${html}${'</li></ul>'.repeat(depth)}</nav>`;
 }
 
-// Every chapter, section and subsection gets a tick (long, medium, short);
-// site.js positions them and adds the hover labels and the current trail.
-// It is for the mouse only: the contents menu lists the same
-// links, and passing them all twice would be tedious with a keyboard.
+// A ring for each chapter, like the years on the landing page, with the names
+// on hover. It is for the mouse only: the contents menu lists the same links,
+// and passing them all twice would be tedious with a keyboard.
 function renderRail(toc) {
-  return toc.map((s) =>
-    `<a class="l${s.level || 1}" href="#${esc(s.id)}" data-target="${esc(s.id)}" data-num="${esc(s.num || '')}" tabindex="-1"><span class="tick"></span><span class="name">${s.num ? s.num + ' ' : ''}${esc(s.text)}</span></a>`).join('')
-    + '<div class="rail-zone" aria-hidden="true"></div><div class="rail-trail" aria-hidden="true"><span class="c"></span><span class="s"></span></div>';
+  return toc.filter((s) => (s.level || 1) === 1).map((s) =>
+    `<a href="#${esc(s.id)}" tabindex="-1"><span class="name">${esc(s.text)}</span></a>`).join('');
 }
 
 // A talk (see lib/talk.mjs) becomes dist/<talk.path>/index.html, linked to its thesis.
@@ -157,14 +156,13 @@ function renderTalkPage(talk, entry, thesis) {
   ].filter(Boolean).join('');
   const byline = [
     `<span class="author">${esc(thesis.meta.author)}</span>`,
-    talk.kind && `<span>${esc(talk.kind)}</span>`,
-    talk.date && `<span>${esc(talk.date)}</span>`,
+    talk.date && talk.date !== yearOf(talk.date) && `<span>${esc(talk.date)}</span>`,
   ].filter(Boolean).join('');
   const r = rootOf(talk.path);
   return fillTemplate({
     lang: 'en', title: talk.title, subtitle: talk.subtitle || '', description: talk.subtitle || talk.title,
     author: thesis.meta.author, institution: entry.institution, date: talk.date,
-    byline, people: '', actions, rail: renderRail(toc), railAttrs: 'aria-hidden="true"',
+    year: yearOf(talk.date), kind: talk.kind, byline, people: '', actions, rail: renderRail(toc), railAttrs: 'aria-hidden="true"',
     siteHeader: siteHeader(r, contentsButton) + '\n' + renderContents(toc),
     heroVisual: talk.heroVisual ? fs.readFileSync(at('entries', talk.heroVisual), 'utf8') : '', content: html,
     root: r, bodyClass: 'talk',

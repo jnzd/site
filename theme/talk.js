@@ -143,7 +143,7 @@
   // The slide to return to in the article, until the window has settled.
   let back = null;
   const returnTo = (el) => el?.scrollIntoView({ behavior: 'instant', block: 'start' });
-  // site.js places the section rail's ticks when the window is resized. It must
+  // site.js looks up where the chapters start when the window is resized. It must
   // measure the article after deck() laid it out, and never one slide only.
   const remeasure = () => window.dispatchEvent(new Event('resize'));
   function exit() {

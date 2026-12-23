@@ -15,16 +15,17 @@
 @font-face { font-family: "Plex Sans fallback"; font-weight: 600; font-style: normal; src: local("Arial Bold"), local("Roboto Bold"), local("Liberation Sans Bold"); size-adjust: 96.4%; ascent-override: 106.33%; descent-override: 28.53%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+2010-2026; }
 
 /* ---- Theme: change these to restyle the whole site ----
-   Ink & vermilion: black, white and greys with a single vermilion accent for
-   the page. Code and figures keep the report's colours (pink keywords, green
+   Ink, vermilion and sand: black, white and greys. Vermilion (--accent) is for
+   what stands out: the current chapter, a blocked email, whatever is pointed at.
+   Sand (--sand) is for the quiet marks: links, definitions, the timeline. Code and figures keep the report's colours (pink keywords, green
    operators, purple strings, blue names). */
 :root {
-  --bg: #0a0a0a;
+  --bg: #161412;
   --text: #ececec;
   --strong: #ffffff;
   --muted: #8c8c8c;
   --faint: #4a4a4a;
-  --line: #222222;
+  --line: #2c2825;
   --accent: #ff6a3d;
   /* code and figure colours as in the report (and the site's first theme) */
   --tok-kw: #f08fc0;
@@ -32,9 +33,12 @@
   --tok-str: #c8a2f5;
   --tok-com: #8a8880;
   --tok-fn: #7aa7ff;
+  --warm-gold: #f7bd45;
+  --warm-rose: #ff9fb2;
+  --sand: #cba47c;
   --fig-blue: #7aa7ff;
   --fig-purple: #d58cf0;
-  --panel: #141414;
+  --panel: #1f1c1a;
   --column: 40rem;
   --sans: "IBM Plex Sans", "Plex Sans fallback", "Helvetica Neue", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -55,6 +59,9 @@
     --tok-str: #7a2bb8;
     --tok-com: #6d6a62;
     --tok-fn: #1f4fd0;
+    --warm-gold: #8a5f00;
+    --warm-rose: #b3264f;
+    --sand: #7a4b22;
     --fig-blue: #1f4fd0;
     --fig-purple: #8a1fb0;
     --panel: #f1f1f1;
@@ -74,6 +81,9 @@
   --tok-str: #7a2bb8;
   --tok-com: #6d6a62;
   --tok-fn: #1f4fd0;
+  --warm-gold: #8a5f00;
+  --warm-rose: #b3264f;
+  --sand: #7a4b22;
   --fig-blue: #1f4fd0;
   --fig-purple: #8a1fb0;
   --panel: #f1f1f1;
@@ -90,13 +100,13 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--strong); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 strong { color: var(--strong); font-weight: 600; }
 /* In running text a link needs more than its colour to stand out. */
 /* (Every page with an article: theses and talks.) */
-.post a { text-decoration: underline 1px color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
-.post a:hover { text-decoration-color: currentColor; }
+.post a { color: var(--sand); text-decoration: underline 1px color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 0.2em; }
+.post a:hover { color: var(--accent); text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 :is(h1, h2, h3, h4):focus { outline: none; }
 /* For screen readers only. */
@@ -105,39 +115,28 @@ strong { color: var(--strong); font-weight: 600; }
 .skip { position: fixed; top: 0.5rem; left: 1rem; max-width: calc(100vw - 2rem); z-index: 30; padding: 0.5rem 1rem; border-radius: 6px; background: var(--strong); color: var(--bg); font-weight: 600; font-size: 0.9rem; }
 .skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
 
-/* ---- Hero ---- */
-.hero {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 4rem 1.5rem 5rem;
-  position: relative;
-}
-.hero h1 {
-  font-size: clamp(2.4rem, 6vw, 4.2rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-  color: var(--strong);
-  max-width: 14em;
-  margin: 0 0 1.5rem;
-  text-wrap: balance;
-}
-.hero .subtitle {
-  font-size: 1.15rem;
-  color: var(--muted);
-  max-width: 28em;
-  margin: 0 0 2.5rem;
-  text-wrap: balance;
-}
-.hero .subtitle:empty, .hero .actions:empty, .hero-visual:empty { display: none; }
-.byline { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; justify-content: center; margin: 0 0 1.5rem; color: var(--muted); font-size: 0.95rem; }
-.byline.people { font-size: 0.85rem; margin-top: -0.75rem; }
-.byline .author { color: var(--strong); font-weight: 600; }
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin: 0; }
+/* ---- Title of a thesis or talk ----
+   It looks like its entry in the timeline on the landing page (home.css): the year,
+   a ring, and a line that runs on into the text. */
+.hero { position: relative; padding: 6.5rem 1rem 5rem; }
+.hero-entry { position: relative; padding-left: 2rem; }
+.hero-entry::before { content: ""; position: absolute; left: 6px; top: 0.35rem; bottom: -5rem; width: 1.5px; background: linear-gradient(color-mix(in srgb, var(--strong) 22%, var(--bg)) 85%, transparent); }
+.hero-entry::after { content: ""; position: absolute; left: 0; top: 0.28rem; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--sand); background: var(--bg); }
+.hero p { margin: 0; }
+.hero-year { font-weight: 600; font-size: 1.15rem; line-height: 1.2; color: var(--strong); font-variant-numeric: tabular-nums; }
+.hero-kind { padding-top: 0.3rem; }
+.hero h1 { font-size: clamp(1.7rem, 7.2vw, 2.3rem); line-height: 1.15; letter-spacing: -0.015em; font-weight: 400; color: var(--strong); max-width: 22em; margin: 0.3rem 0 0.8rem; text-wrap: balance; }
+.hero .subtitle { font-size: 1.15rem; color: var(--muted); max-width: 34em; margin: 0 0 1.2rem; text-wrap: pretty; }
+.hero .subtitle:empty, .hero .actions:empty, .hero .byline:empty, .hero-visual:empty { display: none; }
+.byline { display: flex; flex-wrap: wrap; gap: 0.2rem 1.5rem; color: var(--muted); font-size: 0.9rem; }
+.byline .author { color: var(--strong); }
+/* One main action; the others are links with an icon, as on the landing page. */
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.6rem; padding-top: 1.3rem; }
+.actions .button { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+.actions .button:not(.primary) { padding-inline: 0; border-color: transparent; }
+.actions .button:not(.primary):hover { color: var(--accent); }
+.actions .button.primary { background: none; color: var(--strong); }
+.actions .button.primary:hover { color: var(--accent); }
 .button {
   display: inline-block;
   padding: 0.5rem 1.1rem;
@@ -151,19 +150,48 @@ strong { color: var(--strong); font-weight: 600; }
 .button .icon { width: 1.05em; height: 1.05em; margin-right: 0.45em; vertical-align: -0.17em; flex: none; }
 .button.primary { background: var(--strong); border-color: var(--strong); color: var(--bg); }
 .button.primary:hover { background: var(--accent); border-color: var(--accent); }
-.hero-visual { margin-top: 2.5rem; width: min(100%, 34rem); position: relative; }
+.hero-visual { margin-top: 2.5rem; max-width: 34rem; position: relative; }
+.hero-visual:has(.pair) { max-width: 60rem; }
+@media (max-width: 34rem) { .hero-visual:has(svg.hero-layers) { margin-right: 1rem; } }
+@media (min-width: 60rem) {
+  .hero { --side: max(30vw, 23rem); padding: max(7rem, 15svh) 1.5rem 6rem; }
+  .hero-entry { display: grid; grid-template-columns: calc(var(--side) - 3.5rem) minmax(0, 1fr); padding: 0; --at: calc(var(--side) - 5rem); }
+  .hero-entry::before { left: calc(var(--at) + 9px); top: 1.4vw; bottom: -6rem; }
+  .hero-entry::after { left: var(--at); top: 1.05vw; width: 20px; height: 20px; border-width: 3px; }
+  .hero-year { font-size: 3.1vw; line-height: 1; letter-spacing: -0.03em; }
+  .hero-body { padding-left: 1.5rem; }
+  .hero-kind { padding-top: 0.35vw; }
+  .hero h1 { font-size: clamp(2.1rem, 2.9vw, 4rem); }
+}
+
+/* A sentence of the law beside what it became: the words that belong together are
+   share a colour, and pointing at one dims the others. */
+.pair { display: grid; gap: 1.8rem; margin-top: 1.4rem; }
+.pair figure { margin: 0 !important; width: auto; min-width: 0; }
+.pair figcaption { margin: 0 0 0.5rem; text-align: left; font-size: 0.85rem; color: var(--muted); max-width: none; }
+.pair figure p { margin: 0; font-size: 1.3rem; line-height: 1.5; color: var(--strong); max-width: 30em; text-wrap: balance; }
+.pair pre { margin: 0; padding: 0; border: 0; background: none; overflow: visible; font: clamp(0.78rem, 3.7vw, 0.95rem)/1.7 var(--mono); color: var(--muted); }
+.pair b { font-weight: 600; transition: opacity 0.15s; }
+.pair pre b { font-weight: 400; }
+.same-1 { color: var(--accent); }
+.same-2 { color: var(--warm-gold); }
+.same-3 { color: var(--warm-rose); }
+.same-4 { color: var(--sand); }
+.pair:has(.same-1:hover) b:not(.same-1), .pair:has(.same-2:hover) b:not(.same-2), .pair:has(.same-3:hover) b:not(.same-3), .pair:has(.same-4:hover) b:not(.same-4) { opacity: 0.35; }
+.pair dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem 1.4rem; margin: 0; line-height: 1.6; }
+.pair dt { margin: 0; }
+.pair dd { display: flex; flex-wrap: wrap; gap: 0.1rem 1.1rem; margin: 0; color: var(--strong); }
+.pair dd > span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.pair s { color: var(--muted); }
+.pair dd .icon { width: 1.15em; height: 1.15em; margin: 0; }
+@media (min-width: 40rem) {
+  .pair pre { position: relative; padding-left: 9rem; }
+  .pair pre [data-of]::before { content: attr(data-of) / ""; position: absolute; left: 0; font-family: var(--sans); font-weight: 600; }
+}
 .motion-toggle { position: absolute; top: calc(100% + 0.25rem); right: 0; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
 .motion-toggle svg { width: 0.75rem; height: 0.75rem; }
 .motion-toggle:hover { color: var(--accent); border-color: var(--accent); }
 body.presenting .motion-toggle { display: none; }
-.scroll-hint {
-  position: absolute;
-  bottom: 1.75rem;
-  font: 0.7rem var(--mono);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 
 /* ---- Article column ---- */
 .post {
@@ -211,7 +239,7 @@ body.presenting .motion-toggle { display: none; }
   top: 0.62em;
   width: 5px;
   height: 5px;
-  background: var(--accent);
+  background: var(--sand);
 }
 .post ol { padding-left: 1.6rem; }
 @counter-style paren-roman { system: extends lower-roman; prefix: "("; suffix: ") "; }
@@ -241,8 +269,8 @@ pre {
 .katex-display > .katex > .katex-html > .tag { position: relative; margin-left: 2em; }
 
 /* ---- Theorems, definitions and proofs ---- */
-.thm { margin: 1.75rem 0; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 2px solid var(--accent); }
-.thm > p:first-child > strong:first-child { font: 0.78rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.thm { margin: 1.75rem 0; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 2px solid var(--sand); }
+.thm > p:first-child > strong:first-child { font: 0.78rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sand); }
 .thm em { font-style: normal; color: var(--strong); font-weight: 600; }
 .thm > :last-child, .proof-block > :last-child { margin-bottom: 0; }
 .proof-block { margin: 1.75rem 0; padding-left: 1.1rem; border-left: 2px solid var(--line); color: var(--muted); font-size: 0.95rem; }
@@ -262,8 +290,6 @@ pre.listing .line { counter-increment: line; }
 pre.listing .line::before { content: counter(line); content: counter(line) / ""; display: inline-block; width: 2.6rem; padding-right: 1rem; text-align: right; color: var(--faint); user-select: none; }
 figure.algorithm { background: var(--panel); border-radius: 6px; padding: 1rem 1.2rem; }
 figure.algorithm figcaption { margin: 0 0 0.8rem; }
-/* The accent alone is a little too light on the grey panel. */
-figure.algorithm a { color: color-mix(in srgb, var(--accent) 88%, var(--strong)); }
 ol.algorithm-lines { margin: 0; padding-left: 1.8rem; font-size: 0.88rem; overflow-x: auto; }
 ol.algorithm-lines > li { margin: 0 0 0.3rem; padding-left: 0.4rem; }
 ol.algorithm-lines > li::marker { font: 0.72rem var(--mono); color: var(--muted); }
@@ -366,113 +392,49 @@ a.ref { font-variant-numeric: tabular-nums; }
 .references .ref-link::before { content: "\2197\00a0"; }
 :target { scroll-margin-top: 2rem; }
 
-/* ---- Section rail (right edge) ---- */
+/* ---- Chapter line (right edge): a ring for each chapter, at even distances ---- */
 .rail {
   position: fixed;
-  top: 12vh;
-  bottom: 12vh;
+  top: 50%;
   right: 1.75rem;
-  width: 1px;
-  background: var(--line);
+  transform: translateY(-50%);
   opacity: 0;
   transition: opacity 0.3s;
   z-index: 10;
 }
-.rail.visible, .rail:focus-within { opacity: 1; }
-.rail::before {
-  /* filled part of the line; site.js sets --p (0..1) on the rail only, and
-     the fill scales on the compositor, so scrolling stays smooth */
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 100%;
-  transform: scaleY(var(--p, 0));
-  transform-origin: top;
-  will-change: transform;
-  background: var(--accent);
-}
-.rail::after {
-  content: "";
-  position: absolute;
-  left: -3.5px;
-  top: -4px;
-  transform: translateY(var(--py, 0px));
-  will-change: transform;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
+.rail.visible { opacity: 1; }
 .rail:not(.visible) { pointer-events: none; }
-/* Ticks end at the line: long for chapters, medium for sections, short for
-   subsections. Each tick box is 14px wide, so all labels share one edge. */
-.rail a { position: absolute; right: 0; width: 14px; height: 9px; transform: translateY(-50%); }
-.rail .tick { position: absolute; right: 0; top: 4px; height: 1px; background: var(--faint); }
-.rail a.l1 .tick { width: 14px; }
-.rail a.l2 .tick { width: 9px; }
-.rail a.l3 .tick { width: 5px; }
-.rail a.passed .tick { background: var(--muted); }
-.rail a.hot .tick, .rail a:focus-visible .tick { background: var(--accent); }
-.rail .name {
+/* The line from the first ring to the last, and over it the part that was
+   read: site.js sets --p (0..1), which scales it on the compositor. */
+.rail::before, .rail::after {
+  content: "";
   position: absolute;
-  right: calc(100% + 0.55rem);
-  top: 50%;
-  transform: translateY(-50%);
-  font: 0.72rem var(--mono);
-  color: var(--muted);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.08s linear;
-  pointer-events: none;
+  z-index: -1;
+  right: 5.25px;
+  top: 1.1rem;
+  bottom: 1.1rem;
+  width: 1.5px;
+  background: color-mix(in srgb, var(--strong) 22%, var(--bg));
 }
-.rail a.near .name, .rail a.hot .name, .rail a:focus-visible .name {
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  padding: 0.3rem 0.3rem 0.3rem 1.2rem;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.2rem), linear-gradient(to bottom, transparent, #000 0.3rem, #000 calc(100% - 0.3rem), transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 1.2rem), linear-gradient(to bottom, transparent, #000 0.3rem, #000 calc(100% - 0.3rem), transparent);
-  mask-composite: intersect;
+.rail::after { background: var(--sand); transform: scaleY(var(--p, 0)); transform-origin: top; will-change: transform; }
+.rail a { display: flex; align-items: center; justify-content: flex-end; height: min(2.2rem, 6vh); color: var(--muted); font-size: 0.85rem; text-decoration: none; }
+.rail a::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--faint);
+  background: var(--bg);
 }
-/* The highlighted name is cut to the free margin like the trail: number
-   bright, title grey. */
-.rail a.hot .name { max-width: var(--room, 12rem); overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-.rail a.hot .name .num { color: var(--text); }
-.rail a.hot .name, .rail a:focus-visible .name { opacity: 1; color: var(--text); }
-/* Hovering anywhere in this band left of the line names the nearest tick. */
-.rail-zone { position: absolute; top: -6px; bottom: -6px; right: 0; width: 9rem; cursor: pointer; }
-/* Where you are: chapter above, current section below, riding with the dot. */
-.rail-trail {
-  position: absolute;
-  right: calc(14px + 0.55rem);
-  top: 0;
-  transform: translateY(calc(var(--py, 0px) - 50%));
-  text-align: right;
-  pointer-events: none;
-  will-change: transform;
-  transition: opacity 0.1s ease;
-  /* soft plate so the label stays legible over figures wider than the text:
-     frosted and rounded, fading out on its left edge rather than a hard box */
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  padding: 0.4rem 0.3rem 0.45rem 1.6rem;
-  /* fades out on the left, top and bottom edges */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 1.6rem), linear-gradient(to bottom, transparent, #000 0.4rem, #000 calc(100% - 0.4rem), transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 1.6rem), linear-gradient(to bottom, transparent, #000 0.4rem, #000 calc(100% - 0.4rem), transparent);
-  mask-composite: intersect;
-}
-/* Both lines are cut to the free margin (--room, measured by site.js), so the
-   label never runs into the text. The section number stays bright and the
-   title is grey, so the number survives even in a narrow margin. */
-.rail-trail > span { display: block; white-space: nowrap; font-family: var(--mono); max-width: var(--room, 12rem); margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
-.rail-trail .c { font-size: 0.66rem; letter-spacing: 0.04em; color: var(--muted); }
-.rail-trail .s { font-size: 0.72rem; color: var(--muted); }
-.rail-trail .s .num { color: var(--text); }
-.rail-trail .s:empty { display: none; }
-.rail.hovering .rail-trail { opacity: 0; }
+.rail a.passed::after { border-color: var(--sand); }
+.rail a.now::after { border-color: var(--accent); background: var(--accent); }
+.rail a.now { color: var(--strong); }
+.rail a:hover { color: var(--accent); }
+/* The names cover a figure or text that reaches this far. */
+.rail .name { display: none; padding: 0.2rem 0.75rem; white-space: nowrap; background: var(--bg); border-radius: 1rem; }
+.rail:hover .name { display: block; }
 @media (max-width: 68rem) { .rail { display: none; } }
 
 /* Thin progress bar, shown where the rail is hidden. */
@@ -513,12 +475,15 @@ a.ref { font-variant-numeric: tabular-nums; }
     --tok-str: #7a2bb8;
     --tok-com: #6d6a62;
     --tok-fn: #1f4fd0;
+    --warm-gold: #8a5f00;
+    --warm-rose: #b3264f;
+    --sand: #7a4b22;
     --fig-blue: #1f4fd0;
     --fig-purple: #8a1fb0;
     --panel: #f1f1f1;
     color-scheme: light;
   }
-  .site-nav, .skip, .rail, .progress, .scroll-hint, .actions, .hero-visual { display: none !important; }
+  .site-nav, .skip, .rail, .progress, .actions, .hero-visual { display: none !important; }
   .hero { min-height: 0; }
   .figure-body td img { filter: none !important; }
   h2, h3, h4, figcaption { break-after: avoid; break-inside: avoid; }
@@ -574,7 +539,7 @@ button.button { font-family: inherit; background: none; cursor: pointer; line-he
 .talk .slide + .slide:not(.part) { margin-top: 0; }
 .talk .post h3 { margin-top: 4rem; }
 .thesis-link::before { content: "\2192\00a0"; }
-var { font-style: normal; font-family: var(--mono); font-size: 0.88em; color: var(--accent); }
+var { font-style: normal; font-family: var(--mono); font-size: 0.88em; color: var(--sand); }
 
 /* Blocks that may grow past the text column, up to the window edges. */
 .lexdoc, .side-by-side, .derivations { width: min(56rem, calc(100vw - 3rem)); position: relative; left: 50%; transform: translateX(-50%); }
@@ -594,7 +559,7 @@ var { font-style: normal; font-family: var(--mono); font-size: 0.88em; color: va
 .post .label-path > li::before { display: none; }
 .label-path > li:nth-child(2) { --d: 1; } .label-path > li:nth-child(3) { --d: 2; } .label-path > li:nth-child(4) { --d: 3; }
 .label-path > li:nth-child(5) { --d: 4; } .label-path > li:nth-child(6) { --d: 5; } .label-path > li:nth-child(7) { --d: 6; }
-.lvl { color: var(--accent); }
+.lvl { color: var(--sand); }
 
 /* A mock-up of Lex's generated HTML documentation. */
 .lexdoc { margin: 2rem 0; border: 1px solid var(--line); border-radius: 6px; font-size: 0.9rem; }
@@ -660,7 +625,7 @@ table.ruled.patterns td:first-child { white-space: nowrap; }
 .present-bar { display: none; }
 body.presenting { overflow: hidden; }
 body.presenting .skip, body.presenting .rail, body.presenting .progress, body.presenting .site-footer, body.presenting .site-nav,
-body.presenting .scroll-hint, body.presenting .hero .actions, body.presenting .present-fab { display: none !important; }
+body.presenting .hero .actions, body.presenting .present-fab { display: none !important; }
 body.presenting .hero:not(.current), body.presenting .slide-frame:not(:has(.current)) { display: none; }
 body.presenting .slide-frame:has(.current) { margin: 0; }
 body.presenting .slide-frame .slide-notes, body.presenting .present-here { display: none; }
@@ -717,8 +682,6 @@ body.deck .slide-frame { width: calc(960px * var(--deck-z, 1)); position: relati
 body.deck .slide-frame:has(.part) { margin-top: 5rem; }
 body.deck .slide { height: auto; min-height: 540px; zoom: var(--deck-z, 1); border: 1px solid var(--line); border-radius: calc(12px / var(--deck-z, 1)); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12); }
 body.deck .talk-intro { text-align: center; }
-/* The cards reach almost to the rail: its label for the current slide would cover them. */
-body.deck .rail-trail { display: none; }
 /* A Present button that stays in view once the title is scrolled away: it
    glides from the title's Present button into the top-left corner (talk.js). */
 .present-fab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.45rem; font: 600 0.85rem var(--sans); color: var(--bg); background: var(--strong); border: 0; border-radius: 999px; padding: 0.38rem 0.95rem; cursor: pointer; opacity: 0; visibility: hidden; transition: visibility 0s 0.15s; }
@@ -857,21 +820,6 @@ body.scrolled .site-nav { background: color-mix(in srgb, var(--bg) 86%, transpar
 .site-nav .site-name:hover { color: var(--accent); }
 .site-footer a { color: inherit; text-decoration: none; }
 .site-footer a:hover { color: var(--accent); }
-/* Practical-work talk title visual (site.js, heroLex). */
-#hero-lex .lex-box { fill: var(--panel); stroke: var(--line); }
-#hero-lex .law { font-size: 15px; fill: var(--muted); }
-#hero-lex .law .phrase { fill: var(--text); }
-#hero-lex .code { font-size: 11.5px; fill: var(--muted); }
-#hero-lex .code .kw { fill: var(--tok-kw); font-weight: 600; }
-#hero-lex .code .fn { fill: var(--tok-fn); }
-#hero-lex .hl { fill: color-mix(in srgb, var(--accent) 18%, transparent); opacity: 0; transition: opacity 0.5s; }
-#hero-lex .hl.on { opacity: 1; }
-#hero-lex tspan { transition: fill 0.5s; }
-#hero-lex .law .phrase.on, #hero-lex .code .fn.on { fill: var(--accent); }
-#hero-lex .link { fill: none; stroke: var(--accent); stroke-width: 1.3; stroke-dashoffset: var(--len); opacity: 0; transition: stroke-dashoffset 0.9s ease-out, opacity 0.4s; }
-#hero-lex .link.on { stroke-dashoffset: 0; opacity: 1; }
-#hero-lex.still .link { stroke-dashoffset: 0; opacity: 0.45; }
-#hero-lex.still .hl { opacity: 1; }
 .pipeline-diagram rect.end { stroke: var(--accent); }
 
 /* Contents menu of a thesis or talk: a popover under the header. */
@@ -894,13 +842,14 @@ body.scrolled .site-nav { background: color-mix(in srgb, var(--bg) 86%, transpar
 /* A talk's header also holds the Present button: on phones the others are icons. */
 @media (max-width: 34rem) {
   .talk .site-nav { gap: 0.6rem; padding: 0 1rem; }
-  .talk .site-nav :is(.contents-button, .theme-toggle) { justify-content: center; width: 2rem; height: 2rem; padding: 0; }
-  .talk .site-nav :is(.contents-button, .theme-toggle) span { display: none; }
+  .talk .site-nav .contents-button { justify-content: center; width: 2rem; height: 2rem; padding: 0; }
+  .talk .site-nav .contents-button span { display: none; }
 }
 @supports not selector(:popover-open) { .contents, .contents-button { display: none; } }
 
 /* Theme toggle (site.js): system, light, dark. */
-.theme-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; font: 0.72rem var(--mono); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; }
+.theme-toggle { margin-left: auto; position: relative; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+.theme-toggle::after { content: ""; position: absolute; inset: -7px; } /* a finger needs more than the circle */
 .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
 .theme-toggle svg { width: 0.9rem; height: 0.9rem; }
 .reader-bar .theme-toggle { margin-left: 0; }
@@ -940,7 +889,11 @@ body.presenting .slide.current, body.presenting .hero.current {
 }
 body.presenting .slide.current > *, body.presenting .hero.current > * { flex-shrink: 0; }
 /* Sizes tied to the window would grow twice on the scaled stage. */
-body.presenting .hero.current h1 { font-size: 60px; }
+body.presenting .hero.current { --side: 15rem; }
+body.presenting .hero-entry::before { bottom: 0; }
+body.presenting .hero-entry::before, body.presenting .hero-entry::after { translate: 0 0.5rem; }
+body.presenting .hero-year { font-size: 40px; }
+body.presenting .hero.current h1 { font-size: 40px; }
 /* Sideways swipes change slides there, so they must not navigate back. */
 html:has(body.presenting), html:has(.pages.slides) { overscroll-behavior-x: none; }
 .pages.slides { overscroll-behavior-x: none; }

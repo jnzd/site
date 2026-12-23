@@ -1,8 +1,9 @@
 // Checks the playground for overlapping elements at phone, tablet and desktop
-// widths: the page's controls, and Lexdoc's two columns in every style.
+// widths: the page's controls, and the reading (Lexdoc).
 // Exits non-zero on any overlap. Usage: node layout.mjs [chrome]
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
+import { ready } from './common.mjs';
 let failed = 0;
 {
   const s = spawn(process.execPath, [new URL('../serve.mjs', import.meta.url).pathname, '8127'], { stdio: 'ignore' });
@@ -12,10 +13,10 @@ let failed = 0;
     const p = await b.newPage({ ...opts, colorScheme: 'dark' });
     p.on('pageerror', e => { console.log(name, 'pageerror', e.message); failed++; });
     await p.goto('http://localhost:8127/');
-    await p.waitForFunction(() => !document.getElementById('run').disabled);
+    await ready(p);
     // page controls: pairwise overlap among visible interactive/bar elements
     const pageOverlaps = async () => p.evaluate(() => {
-      const els = [...document.querySelectorAll('.bar > *, .tabs-row > *, #warnings, .frame, .site-nav > *, .intro > *, details')].filter(e => e.offsetParent !== null);
+      const els = [...document.querySelectorAll('.tabs-row > *, .views > *, .examples > *, #warnings, .site-nav > *, .intro > *')].filter(e => e.offsetParent !== null);
       const out = [];
       for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
         const a = els[i].getBoundingClientRect(), c = els[j].getBoundingClientRect();
@@ -25,14 +26,12 @@ let failed = 0;
       }
       return out;
     });
-    await p.evaluate(() => document.getElementById('run').click());
-    await p.waitForFunction(() => /^(Compiled|\d+ errors?)/.test(document.getElementById('status').textContent) && !document.getElementById('run').disabled);
     let o = await pageOverlaps(); failed += o.length;
     console.log(name, 'mfotl: warnings', await p.$$eval('#warnings li', l => l.length), 'page overlaps', JSON.stringify(o));
     // Phones show one section at a time.
     await p.evaluate(() => { if (innerWidth <= 860) document.querySelector('#jump a[data-for="lexdoc"]').click(); });
-    for (const st of ['site', 'statute', 'lexdoc']) {
-      await p.selectOption('#docstyle', st);
+    await p.evaluate(() => document.querySelector('#jump a[data-for="lexdoc"]').click());
+    for (const st of ['reading']) {
       await p.waitForTimeout(1200);
       const f = p.frame({ url: /srcdoc/ }) || p.frames()[1];
       const bad = await f.evaluate(() => {

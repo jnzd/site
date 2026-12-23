@@ -3,7 +3,7 @@
 #
 # An appeal (1) against a decision in public law about entry into
 # Switzerland, under the law on foreign nationals. Can it go to the Federal
-# Supreme Court? Run it and open "Case evaluation": the claim does not hold,
+# Supreme Court? The verdict says no,
 # and Lex names the exception that defeats it. Try removing the last fact.
 
 case "Admissibility check"

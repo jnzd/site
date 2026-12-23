@@ -2,7 +2,7 @@
 // highlighter for the MFOTL output. Bundled into editor.js by assemble.mjs.
 // Keywords follow Lex's lexer (src/lexer.mll) and the VS Code grammar
 // (vscode/lex/syntaxes/lex.tmGrammar.json). Colours come from the site theme's
-// --tok-* variables, so the playground matches the code on the thesis pages.
+// --code-* variables (playground.css): the site's warm palette.
 import { EditorState, Compartment } from '@codemirror/state';
 import { vim, Vim } from '@replit/codemirror-vim';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
@@ -64,26 +64,27 @@ const lex = StreamLanguage.define({
   languageData: { commentTokens: { line: '#' } },
 });
 
+// Colours from playground.css (--code-*): the site's warm palette, used
+// sparingly. No bold and no italics: weight and slant are for prose.
 const style = HighlightStyle.define([
-  { tag: [t.keyword, t.heading], color: 'var(--tok-kw)', fontWeight: '600' },
-  { tag: [t.operator, t.operatorKeyword], color: 'var(--tok-op)' },
-  { tag: [t.string, t.docString], color: 'var(--tok-str)' },
-  { tag: t.docString, fontStyle: 'italic' },
-  { tag: t.comment, color: 'var(--tok-com)', fontStyle: 'italic' },
-  { tag: [t.modifier, t.typeName, t.labelName], color: 'var(--tok-com)' },
-  { tag: t.className, color: 'var(--tok-fn)' },
-  { tag: [t.number, t.bool], color: 'var(--accent)' },
+  { tag: [t.keyword, t.heading], color: 'var(--code-kw)' },
+  { tag: [t.operator, t.operatorKeyword], color: 'var(--code-op)' },
+  { tag: [t.string, t.docString], color: 'var(--code-str)' },
+  { tag: t.comment, color: 'var(--code-com)' },
+  { tag: [t.modifier, t.typeName, t.labelName], color: 'var(--code-str)' },
+  { tag: t.className, color: 'var(--code-name)' },
+  { tag: [t.number, t.bool], color: 'var(--code-num)' },
 ]);
 
 const theme = EditorView.theme({
   '&': { height: '100%', color: 'var(--text)', backgroundColor: 'transparent', fontSize: '.82rem' },
-  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.5', overscrollBehavior: 'none' },
+  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.65', overscrollBehavior: 'none' },
   '.cm-content': { caretColor: 'var(--accent)', padding: '.6rem 0' },
   '&.cm-focused': { outline: 'none' },
   '.cm-cursor': { borderLeftColor: 'var(--accent)' },
-  '.cm-gutters': { backgroundColor: 'var(--panel)', color: 'var(--faint)', border: 'none', borderRight: '1px solid var(--line)', paddingLeft: '.25rem' },
+  '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--faint)', border: 'none', paddingLeft: '.25rem' },
   '.cm-lineNumbers .cm-gutterElement': { paddingRight: '.6rem' },
-  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--text) 4%, transparent)' },
+  '.cm-activeLine': { backgroundColor: 'transparent' },
   '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--muted)' },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':
     { backgroundColor: 'color-mix(in srgb, var(--accent) 28%, transparent) !important' },

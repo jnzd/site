@@ -118,7 +118,7 @@ function fillTemplate(fill) {
 
 // The contents menu of a thesis or talk: a popover, so Esc and a click outside close it
 // without any script. site.js marks the current section and closes it on a click.
-const contentsButton = `<button type="button" class="contents-button" popovertarget="contents" aria-label="Contents">${icon('list')}<span>Contents</span></button>`;
+const contentsButton = `<button type="button" class="contents-button" popovertarget="contents">Contents</button>`;
 function renderContents(toc) {
   let html = '', depth = 0;
   for (const s of toc) {

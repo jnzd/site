@@ -816,34 +816,34 @@ html, body { overflow-x: clip; }
    the page scrolls, it gets a background so text passes under it cleanly. */
 .site-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 16; height: 3.25rem; padding: 0 1.5rem; font-size: 0.85rem; display: flex; align-items: center; gap: 1rem; transition: background-color 0.25s, border-color 0.25s, transform 0.2s ease-out; border-bottom: 1px solid transparent; }
 body.scrolled .site-nav { background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom-color: var(--line); }
-.site-nav .site-name { color: var(--muted); text-decoration: none; font-weight: 600; letter-spacing: 0.01em; }
+.site-nav .site-name { white-space: nowrap; color: var(--muted); text-decoration: none; font-weight: 600; letter-spacing: 0.01em; }
 .site-nav .site-name:hover { color: var(--accent); }
 .site-footer a { color: inherit; text-decoration: none; }
 .site-footer a:hover { color: var(--accent); }
 .pipeline-diagram rect.end { stroke: var(--accent); }
 
 /* Contents menu of a thesis or talk: a popover under the header. */
-.contents-button { display: inline-flex; align-items: center; gap: 0.4rem; font: 0.72rem var(--mono); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; }
-.contents-button:hover { color: var(--accent); border-color: var(--accent); }
-.contents-button .icon { width: 0.9rem; height: 0.9rem; }
-@media (max-width: 23rem) { .contents-button span { display: none; } }
+.contents-button { position: relative; padding: 0; border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer; }
+.contents-button::after { content: ""; position: absolute; inset: -14px -8px; } /* a finger needs more than the word */
+.contents-button:hover, .site-nav:has(+ :popover-open) .contents-button { color: var(--strong); }
 .contents { position: fixed; inset: 3.5rem auto auto 1rem; margin: 0; width: min(27rem, calc(100vw - 2rem)); max-height: calc(100vh - 4.5rem); max-height: calc(100dvh - 4.5rem); overflow-y: auto; overscroll-behavior: contain; padding: 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25); font-size: 0.9rem; line-height: 1.35; }
 .contents ul { list-style: ""; margin: 0; padding: 0; }
-.contents a { display: grid; grid-template-columns: 2.6rem 1fr; padding: 0.4rem 0.6rem; border-radius: 6px; color: var(--muted); }
+.contents a { display: grid; grid-template-columns: 3rem 1fr; padding: 0.4rem 0.6rem; border-radius: 6px; color: var(--muted); }
 .contents > ul > li > a { color: var(--strong); font-weight: 600; }
 .contents a:hover { background: var(--panel); color: var(--text); text-decoration: none; }
 .contents a:focus-visible { outline-offset: -2px; }
 .contents a[aria-current] { background: var(--panel); color: var(--accent); }
-.contents .num { font: 0.72rem/1.65 var(--mono); }
+.contents .num { font-variant-numeric: tabular-nums; }
 .contents .num:empty { display: none; }
 .contents .num:empty + span { grid-column: 1 / -1; }
 /* The slides of a talk have no numbers: they are indented under their part. */
-.talk .contents ul ul a { padding-left: 3.2rem; }
-/* A talk's header also holds the Present button: on phones the others are icons. */
+.talk .contents ul ul a { padding-left: 3.6rem; }
 @media (max-width: 34rem) {
   .talk .site-nav { gap: 0.6rem; padding: 0 1rem; }
-  .talk .site-nav .contents-button { justify-content: center; width: 2rem; height: 2rem; padding: 0; }
-  .talk .site-nav .contents-button span { display: none; }
+}
+@media (max-width: 23rem) {
+  .present-fab { padding-inline: 0.7rem; }
+  .present-fab .icon { display: none; }
 }
 @supports not selector(:popover-open) { .contents, .contents-button { display: none; } }
 

@@ -27,10 +27,10 @@
   operator carries an interval $I$ that restricts the time points relevant to it.</p>
   <div class="table-scroll">
   <table class="ruled operators">
-    <tbody><tr><td>Next</td><td>$\Next{I}\, \varphi$</td><td class="rule-left">Always</td><td>$\Always{I}\, \varphi$</td></tr>
-    <tr><td>Previous</td><td>$\Previous{I}\, \varphi$</td><td class="rule-left">Historically</td><td>$\Historically{I}\, \varphi$</td></tr>
-    <tr><td>Until</td><td>$\varphi \Until{I} \psi$</td><td class="rule-left">Eventually</td><td>$\Eventually{I}\, \varphi$</td></tr>
-    <tr><td>Since</td><td>$\varphi \Since{I} \psi$</td><td class="rule-left">Once</td><td>$\Once{I}\, \varphi$</td></tr>
+    <tbody><tr><th scope="row">Next</th><td>$\Next{I}\, \varphi$</td><th scope="row" class="rule-left">Always</th><td>$\Always{I}\, \varphi$</td></tr>
+    <tr><th scope="row">Previous</th><td>$\Previous{I}\, \varphi$</td><th scope="row" class="rule-left">Historically</th><td>$\Historically{I}\, \varphi$</td></tr>
+    <tr><th scope="row">Until</th><td>$\varphi \Until{I} \psi$</td><th scope="row" class="rule-left">Eventually</th><td>$\Eventually{I}\, \varphi$</td></tr>
+    <tr><th scope="row">Since</th><td>$\varphi \Since{I} \psi$</td><th scope="row" class="rule-left">Once</th><td>$\Once{I}\, \varphi$</td></tr>
   </tbody></table>
   </div>
   <p>The temporal operators are on the left, the syntactic sugar built from them on the right.</p>
@@ -60,10 +60,10 @@
 
   <div class="table-scroll">
   <table class="ruled compare">
-    <thead><tr><th></th><th>Monitor (MonPoly)</th><th>Time-series database (QuestDB)</th></tr></thead>
+    <thead><tr><th><span class="vh">Case</span></th><th>Monitor (MonPoly)</th><th>Time-series database (QuestDB)</th></tr></thead>
     <tbody>
-      <tr><td>Good when</td><td>data changes often<br>the policy changes rarely</td><td>data stays almost constant<br>queries vary and are frequent</td></tr>
-      <tr class="rule-before"><td>Bad when</td><td>the policy changes frequently</td><td>data changes rapidly</td></tr>
+      <tr><th scope="row">Good when</th><td>data changes often<br>the policy changes rarely</td><td>data stays almost constant<br>queries vary and are frequent</td></tr>
+      <tr class="rule-before"><th scope="row">Bad when</th><td>the policy changes frequently</td><td>data changes rapidly</td></tr>
     </tbody>
   </table>
   </div>

@@ -14,7 +14,7 @@
   const trail = rail && rail.querySelector('.rail-trail');
   const trailC = trail && trail.querySelector('.c');
   const trailS = trail && trail.querySelector('.s');
-  // The contents menu (thesis pages) lists the same sections in the same order.
+  // The contents menu lists the same sections in the same order.
   const menu = document.getElementById('contents');
   const entries = menu ? [...menu.querySelectorAll('a')] : [];
   let start = 0, span = 1, railH = 0;
@@ -154,9 +154,12 @@
       const a = e.target.closest('a');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       menu.hidePopover();
-      const heading = sections[entries.indexOf(a)];
+      // (In a talk, the id is on the slide around the heading.)
+      const target = sections[entries.indexOf(a)];
+      const heading = target.matches('section') ? target.querySelector('h2, h3') || target : target;
       heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
+      // Once the link was followed: jumping to a slide takes the focus away.
+      setTimeout(() => heading.focus({ preventScroll: true }));
     });
   }
 
@@ -182,7 +185,7 @@
 // Sideways-scrolling boxes (wide formulas, code, tables) fade out on each edge
 // that has more content beyond it, so it is clear they continue.
 (() => {
-  const boxes = [...document.querySelectorAll('.table-scroll, .katex-display, pre, ol.algorithm-lines')];
+  const boxes = [...document.querySelectorAll('.table-scroll, .katex-display, pre, ol.algorithm-lines, .talk .figure-body:has(> svg)')];
   function moreOf(el) {
     const max = el.scrollWidth - el.clientWidth;
     const left = el.scrollLeft > 1;
@@ -201,7 +204,7 @@
     if (el.hasAttribute('tabindex')) return;
     el.tabIndex = 0;
     if (el.tagName !== 'OL') el.setAttribute('role', 'group');
-    el.setAttribute('aria-label', `${el.matches('.katex-display') ? 'Formula' : el.matches('.table-scroll') ? 'Table' : el.matches('ol') ? 'Algorithm' : 'Code'}, scrolls sideways`);
+    el.setAttribute('aria-label', `${el.matches('.katex-display') ? 'Formula' : el.matches('.table-scroll') ? 'Table' : el.matches('ol') ? 'Algorithm' : el.matches('.figure-body') ? 'Diagram' : 'Code'}, scrolls sideways`);
   }
   const mark = (el) => set(el, moreOf(el));
   // All boxes are measured before any is changed.

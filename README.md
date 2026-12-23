@@ -19,7 +19,7 @@ Requires Node 20+, `pandoc` and `pdftoppm` (poppler) on the PATH.
 |--------------------------|-----------------------------------------------------------------|
 | `content/`               | The thesis and slide repos, as git submodules (LaTeX sources)   |
 | `entries/<name>/`        | One folder per page: `entry.json` plus its web-only parts       |
-| `theme/`                 | Shared look: `style.css`, `template.html`, `site.js`, `talk.js`, `slides.js` |
+| `theme/`                 | Shared look: `style.css`, `template.html`, `site.js`, `talk.js`, `deck.js` (inlined in talk pages), `slides.js` |
 | `lib/preprocess.mjs`     | Rewrites LaTeX that pandoc cannot handle (proof trees, algorithms, listings, TikZ) |
 | `lib/postprocess.mjs`    | Numbering, cross-references, citations, code highlighting, math (KaTeX) |
 | `lib/talk.mjs`           | Turns a talk (hand-written slide sections) into a page linked to its thesis |

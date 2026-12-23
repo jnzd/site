@@ -108,10 +108,10 @@
   $I$ that bounds how far into the future or past it looks.</p>
   <div class="table-scroll">
   <table class="ruled operators">
-    <tr><td>Always</td><td>$\Always_I \phi$</td><td class="rule-left">Historically</td><td>$\Historically_I \phi$</td></tr>
-    <tr><td>Until</td><td>$\phi \UUntil_I \psi$</td><td class="rule-left">Since</td><td>$\phi \Since_I \psi$</td></tr>
-    <tr><td>Next</td><td>$\Next_I \phi$</td><td class="rule-left">Previous</td><td>$\Prev_I \phi$</td></tr>
-    <tr><td>Eventually</td><td>$\Eventually_I \phi$</td><td class="rule-left">Once</td><td>$\Once_I \phi$</td></tr>
+    <tr><th scope="row">Always</th><td>$\Always_I \phi$</td><th scope="row" class="rule-left">Historically</th><td>$\Historically_I \phi$</td></tr>
+    <tr><th scope="row">Until</th><td>$\phi \UUntil_I \psi$</td><th scope="row" class="rule-left">Since</th><td>$\phi \Since_I \psi$</td></tr>
+    <tr><th scope="row">Next</th><td>$\Next_I \phi$</td><th scope="row" class="rule-left">Previous</th><td>$\Prev_I \phi$</td></tr>
+    <tr><th scope="row">Eventually</th><td>$\Eventually_I \phi$</td><th scope="row" class="rule-left">Once</th><td>$\Once_I \phi$</td></tr>
   </table>
   </div>
   <p>Future operators are on the left, past operators on the right. The thesis defines
@@ -237,7 +237,7 @@
   text.</p>
   <div class="lexdoc">
     <div class="lexdoc-head"><span class="lvl">article</span> 5 <span class="path">law GDPR / chapter II</span></div>
-    <div class="lexdoc-xml"><span class="xml">XML: GDPR</span> Grundsätze für die Verarbeitung personenbezogener Daten</div>
+    <div class="lexdoc-xml"><span class="xml">XML: GDPR</span> <span lang="de">Grundsätze für die Verarbeitung personenbezogener Daten</span></div>
     <div class="lexdoc-sub"><span class="lvl">paragraph</span> 1 <span class="path">law GDPR / chapter II / article 5</span></div>
     <div class="lexdoc-sub"><span class="lvl">point</span> a <span class="path">law GDPR / chapter II / article 5 / paragraph 1</span></div>
     <div class="lexdoc-body">
@@ -262,7 +262,7 @@
           <li>processing <var>ep</var> is fair</li>
           <li>processing <var>ep</var> is transparent</li>
         </ul>
-        <p class="source"><span class="xml">XML: GDPR</span> <em>Personenbezogene Daten müssen […] a) auf rechtmäßige Weise, nach Treu und Glauben und in einer für die betroffene Person nachvollziehbaren Weise verarbeitet werden („Rechtmäßigkeit, Verarbeitung nach Treu und Glauben, Transparenz“);</em></p>
+        <p class="source"><span class="xml">XML: GDPR</span> <em lang="de">Personenbezogene Daten müssen […] a) auf rechtmäßige Weise, nach Treu und Glauben und in einer für die betroffene Person nachvollziehbaren Weise verarbeitet werden („Rechtmäßigkeit, Verarbeitung nach Treu und Glauben, Transparenz“);</em></p>
       </div>
     </div>
   </div>
@@ -280,7 +280,7 @@
   brute facts.</p>
   <div class="lexdoc">
     <div class="lexdoc-head"><span class="lvl">article</span> 6 <span class="path">law GDPR / chapter II</span></div>
-    <div class="lexdoc-xml"><span class="xml">XML: GDPR</span> Rechtmäßigkeit der Verarbeitung</div>
+    <div class="lexdoc-xml"><span class="xml">XML: GDPR</span> <span lang="de">Rechtmäßigkeit der Verarbeitung</span></div>
     <div class="lexdoc-sub"><span><span class="lvl">paragraph</span> 1 · <span class="lvl">point</span> 1 · <span class="lvl">subpoint</span> a</span> <span class="path">law GDPR / chapter II / article 6</span></div>
     <div class="lexdoc-body">
       <pre data-lang="lex">
@@ -318,7 +318,7 @@
   it disables by its section label.</p>
   <div class="lexdoc">
     <div class="lexdoc-head"><span class="lvl">article</span> 8 <span class="path">law GDPR / chapter II</span></div>
-    <div class="lexdoc-xml"><span class="xml">XML: GDPR</span> Bedingungen für die Einwilligung eines Kindes in Bezug auf Dienste der Informationsgesellschaft</div>
+    <div class="lexdoc-xml"><span class="xml">XML: GDPR</span> <span lang="de">Bedingungen für die Einwilligung eines Kindes in Bezug auf Dienste der Informationsgesellschaft</span></div>
     <div class="lexdoc-sub"><span class="lvl">paragraph</span> 1 <span class="path">law GDPR / chapter II / article 8</span></div>
     <div class="lexdoc-body">
       <pre data-lang="lex">
@@ -359,14 +359,14 @@
   past or the future, which in turn affects how it can be typed.</p>
   <div class="table-scroll">
   <table class="ruled patterns">
-    <tr><td><em>Lex pattern</em></td><td><em>Formula</em></td><td><em>Looks at</em></td></tr>
-    <tr class="rule-before"><td>—</td><td>$\phi$</td><td>Present</td></tr>
+    <thead><tr><th>Lex pattern</th><th>Formula</th><th>Looks at</th></tr></thead>
+    <tbody><tr><td>—</td><td>$\phi$</td><td>Present</td></tr>
     <tr><td><code>eventually [itv]</code></td><td>$\Eventually_I \phi$</td><td>Future</td></tr>
     <tr><td><code>eventually delaying if</code> $\psi$ <code>[itv]</code></td><td>$\psi \UUntil_I \phi$</td><td>Future</td></tr>
     <tr><td><code>always in the future [itv]</code></td><td>$\Always_I \phi$</td><td>Future</td></tr>
     <tr><td><code>once [itv]</code></td><td>$\Once_I \phi$</td><td>Past</td></tr>
     <tr><td><code>always in the past [itv]</code></td><td>$\Historically_I \phi$</td><td>Past</td></tr>
-    <tr><td><code>always since</code> $\psi$ <code>[itv]</code></td><td>$\phi \Since_I \psi$</td><td>Past</td></tr>
+    <tr><td><code>always since</code> $\psi$ <code>[itv]</code></td><td>$\phi \Since_I \psi$</td><td>Past</td></tr></tbody>
   </table>
   </div>
 </section>

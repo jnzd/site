@@ -29,22 +29,21 @@ a { color: var(--sand); text-decoration: none; }
 a:hover { color: var(--accent); }
 code, kbd { font: .88em var(--mono); }
 
-/* ---- The site's nav bar ---- */
+/* ---- The site's nav bar, as on every other page (theme/style.css) ---- */
 .site-nav {
   height: 3.25rem; padding: 0 1.5rem; font-size: .85rem; flex: none;
-  display: flex; align-items: center; gap: .6rem; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 1rem;
 }
-.site-nav .site-name { color: var(--muted); font-weight: 600; letter-spacing: .01em; }
+.site-nav .site-name { white-space: nowrap; color: var(--muted); font-weight: 600; letter-spacing: .01em; }
 .site-nav .site-name:hover { color: var(--accent); }
-.site-nav .crumb { color: var(--faint); }
-.site-nav .crumb::before { content: "/"; margin-right: .6rem; }
 .theme-toggle {
-  margin-left: auto; display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0;
+  margin-left: auto; position: relative; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
   color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer;
 }
+.theme-toggle::after { content: ""; position: absolute; inset: -7px; } /* a finger needs more than the circle */
 .theme-toggle span { display: none; }
 .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
-.theme-toggle svg { width: .85rem; height: .85rem; }
+.theme-toggle svg { width: .9rem; height: .9rem; }
 
 /* ---- Title and examples ---- */
 .intro { padding: 2.25rem 1.5rem 0; }

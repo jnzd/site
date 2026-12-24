@@ -289,7 +289,7 @@ const keylog = /[?&]keylog=1/.test(location.search) ? (() => {
 })() : () => {};
 
 function heldKeys() {
-  let timer = null, held = null, fired = 0;
+  let timer = null, held = null, heldCtrl = false, fired = 0;
   const stop = (why = '') => { if (timer) keylog(`  replay stop ${why} after ${fired}`); clearTimeout(timer); clearInterval(timer); timer = null; held = null; };
   addEventListener('blur', () => stop('window blur'));
   document.addEventListener('visibilitychange', () => stop('hidden'));
@@ -306,12 +306,13 @@ function heldKeys() {
         return true;
       }
       stop('keydown ' + e.key);
-      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
-      const key = e.key.length === 1 ? e.key : ARROWS[e.key];
+      // Ctrl commands (Ctrl-R, Ctrl-D, Ctrl-E...) repeat too; Cmd and Option are left alone.
+      if (e.metaKey || e.altKey || e.isComposing) return false;
+      const key = e.ctrlKey ? (e.key.length === 1 ? `<C-${e.key.toLowerCase()}>` : null) : e.key.length === 1 ? e.key : ARROWS[e.key];
       const cm = getCM(view);
       if (!key || !outsideInsert(view)) return false;
       keylog(`  replay armed ${key} mode=${cm.state.vim.mode}`);
-      held = e.key; fired = 0;
+      held = e.key; heldCtrl = e.ctrlKey; fired = 0;
       timer = setTimeout(() => {
         timer = setInterval(() => {
           if (!outsideInsert(view) || !view.hasFocus) return stop('(insert or blur)');
@@ -321,8 +322,9 @@ function heldKeys() {
       return false;
     },
     // Only letting go of the held key stops it (a key pressed before is often
-    // let go after the next one is down). Shift may change j into J.
-    keyup: (e) => { if (held !== null && e.key.toLowerCase() === held.toLowerCase()) stop('keyup ' + e.key); return false; },
+    // let go after the next one is down), and so does letting go of Ctrl in a
+    // Ctrl command. Shift may change j into J.
+    keyup: (e) => { if (held !== null && (e.key.toLowerCase() === held.toLowerCase() || (e.key === 'Control' && heldCtrl))) stop('keyup ' + e.key); return false; },
     blur: () => { stop('blur'); return false; },
   }));
 }

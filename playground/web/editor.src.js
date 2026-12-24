@@ -3,9 +3,10 @@
 // Keywords follow Lex's lexer (src/lexer.mll) and the VS Code grammar
 // (vscode/lex/syntaxes/lex.tmGrammar.json). Colours come from the site theme's
 // --code-* variables (playground.css): the site's warm palette.
-import { EditorState, Compartment, Prec } from '@codemirror/state';
-import { vim, Vim, getCM } from '@replit/codemirror-vim';
-import { EditorView, ViewPlugin, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
+import { EditorState, Compartment } from '@codemirror/state';
+import { vim, Vim } from '@replit/codemirror-vim';
+import { ipadVim } from './ipad-vim.src.js';
+import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { linter, lintGutter, setDiagnostics } from '@codemirror/lint';
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, indentUnit, bracketMatching } from '@codemirror/language';
@@ -252,126 +253,6 @@ function hoverHelp(getText, onHelp, onDoc, fileName) {
   }, { hoverTime: 400 });
 }
 
-// Safari on iPad sends one keydown for a held key, with no repeats (WebKit
-// does this for hardware keyboards), so holding j in vim's normal mode moves
-// one line, or repeats some keys and not others. So there a held key is
-// replayed into vim until it is let go. Insert mode is left to the browser.
-// ?keyrepeat=1 turns it on anywhere, for testing.
-const ARROWS = { ArrowUp: '<Up>', ArrowDown: '<Down>', ArrowLeft: '<Left>', ArrowRight: '<Right>' };
-const appleTouch = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const replayKeys = appleTouch || /[?&]keyrepeat=1/.test(location.search);
-// The pace of the iPad's own key repeat (as its key log showed): 0.4 s, then 10 a second.
-const REPEAT_AFTER = 400, REPEAT_EVERY = 100;
-// ?keylog=1 shows what the browser sends (keys, focus, vim's mode, the replay
-// timer) in a box at the bottom, with a Copy button, to debug this on a device.
-const keylog = /[?&]keylog=1/.test(location.search) ? (() => {
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99;max-height:38vh;overflow:auto;background:var(--bg);border-top:1px solid var(--line);font:11px/1.35 var(--mono);padding:.4rem .6rem;white-space:pre';
-  const copy = document.createElement('button');
-  copy.textContent = 'Copy log'; copy.type = 'button';
-  copy.style.cssText = 'position:sticky;top:0;float:right;font:inherit;padding:.2rem .6rem;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--text)';
-  const text = document.createElement('div');
-  box.append(copy, text);
-  addEventListener('DOMContentLoaded', () => document.body.append(box));
-  if (document.body) document.body.append(box);
-  const lines = [], t0 = performance.now();
-  copy.onclick = () => navigator.clipboard?.writeText(lines.join('\n'));
-  const log = (msg) => {
-    const ce = document.querySelector('.cm-content')?.getAttribute('contenteditable');
-    const act = document.activeElement?.className?.toString().slice(0, 14) || document.activeElement?.tagName;
-    lines.push(`${String(Math.round(performance.now() - t0)).padStart(6)} ${msg}  [ce=${ce} focus=${act}]`);
-    if (lines.length > 400) lines.shift();
-    text.textContent = lines.slice(-60).reverse().join('\n');
-  };
-  const ev = (e) => log(`${e.type} ${e.key ?? e.inputType ?? ''}${e.repeat ? ' REPEAT' : ''}${e.isComposing ? ' composing' : ''}${e.data ? ' data=' + e.data : ''}`);
-  for (const t of ['keydown', 'keyup', 'keypress', 'beforeinput', 'input', 'compositionstart', 'compositionend', 'focusin', 'focusout']) addEventListener(t, ev, true);
-  return log;
-})() : () => {};
-
-function heldKeys() {
-  let timer = null, held = null, heldCtrl = false, fired = 0;
-  const stop = (why = '') => { if (timer) keylog(`  replay stop ${why} after ${fired}`); clearTimeout(timer); clearInterval(timer); timer = null; held = null; };
-  addEventListener('blur', () => stop('window blur'));
-  document.addEventListener('visibilitychange', () => stop('hidden'));
-  const outsideInsert = (view) => { const st = getCM(view)?.state.vim; return st && !st.insertMode; };
-  return Prec.highest(EditorView.domEventHandlers({
-    keydown(e, view) {
-      if (!replayKeys) return false;
-      // The browser's own repeats are dropped outside insert mode: iPad sends
-      // them for some keys and not others, and not after insert mode, so every
-      // held key repeats on the timer below instead, at one pace.
-      if (e.repeat) {
-        if (!outsideInsert(view)) return false;
-        e.preventDefault();
-        return true;
-      }
-      stop('keydown ' + e.key);
-      // Ctrl commands (Ctrl-R, Ctrl-D, Ctrl-E...) repeat too; Cmd and Option are left alone.
-      if (e.metaKey || e.altKey || e.isComposing) return false;
-      const key = e.ctrlKey ? (e.key.length === 1 ? `<C-${e.key.toLowerCase()}>` : null) : e.key.length === 1 ? e.key : ARROWS[e.key];
-      const cm = getCM(view);
-      if (!key || !outsideInsert(view)) return false;
-      keylog(`  replay armed ${key} mode=${cm.state.vim.mode}`);
-      held = e.key; heldCtrl = e.ctrlKey; fired = 0;
-      timer = setTimeout(() => {
-        timer = setInterval(() => {
-          if (!outsideInsert(view) || !view.hasFocus) return stop('(insert or blur)');
-          fired++; Vim.handleKey(cm, key, 'user');
-        }, REPEAT_EVERY);
-      }, REPEAT_AFTER);
-      return false;
-    },
-    // Only letting go of the held key stops it (a key pressed before is often
-    // let go after the next one is down), and so does letting go of Ctrl in a
-    // Ctrl command. Shift may change j into J.
-    keyup: (e) => { if (held !== null && (e.key.toLowerCase() === held.toLowerCase() || (e.key === 'Control' && heldCtrl))) stop('keyup ' + e.key); return false; },
-    blur: () => { stop('blur'); return false; },
-  }));
-}
-
-// On iPad, holding a letter in an editable element opens the accent picker
-// (hold k, get a popup), even when vim takes the key. So outside insert mode
-// the editor is not editable there, only focusable, and it becomes editable
-// again for insert and replace mode.
-const editSlot = new Compartment();
-// Keys that are down right now. A key held while the editor turns editable
-// (f s a: s is still down when a starts insert mode) gets the accent picker
-// too, so the switch waits until every key is up; what is typed meanwhile is
-// put in by hand.
-const down = new Set();
-addEventListener('keydown', (e) => down.add(e.key.toLowerCase()), true);
-// Safari may send no keyup for a letter let go while Cmd is down, so Cmd's keyup clears all.
-addEventListener('keyup', (e) => { if (e.key === 'Meta') down.clear(); else down.delete(e.key.toLowerCase()); }, true);
-addEventListener('blur', () => down.clear());
-const notEditableOutsideInsert = () => [
-  editSlot.of(EditorView.editable.of(false)),
-  EditorView.contentAttributes.of({ tabindex: '0' }),
-  ViewPlugin.define((view) => {
-    let cm = null, insert = false;
-    const set = (on) => { if (on !== view.state.facet(EditorView.editable)) view.dispatch({ effects: editSlot.reconfigure(EditorView.editable.of(on)) }); };
-    const whenAllUp = () => { if (insert && down.size === 0) { keylog('  all keys up: editable'); set(true); } };
-    const onKeyup = () => queueMicrotask(whenAllUp);
-    addEventListener('keyup', onKeyup, true);
-    addEventListener('blur', onKeyup);
-    const onMode = (e) => queueMicrotask(() => {
-      insert = e.mode === 'insert' || e.mode === 'replace';
-      keylog(`  vim mode ${e.mode}${insert && down.size ? ' (waiting for ' + [...down].join(' ') + ' to be let go)' : ''}`);
-      if (!insert) set(false); else { whenAllUp(); setTimeout(() => { down.clear(); whenAllUp(); }, 1500); } // in case a keyup never comes
-    });
-    queueMicrotask(() => { cm = getCM(view); cm?.on('vim-mode-change', onMode); });
-    view.waitingInsert = () => insert && !view.state.facet(EditorView.editable);
-    return { destroy: () => { cm?.off('vim-mode-change', onMode); removeEventListener('keyup', onKeyup, true); removeEventListener('blur', onKeyup); } };
-  }),
-  Prec.highest(EditorView.domEventHandlers({
-    keydown(e, view) {
-      if (!view.waitingInsert?.() || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return false;
-      e.preventDefault();
-      view.dispatch(view.state.replaceSelection(e.key), { userEvent: 'input.type', scrollIntoView: true });
-      return true;
-    },
-  })),
-];
-
 // One EditorState per file, so each tab keeps its own undo history.
 // Vim mode is optional (a checkbox on the page); :w runs Lex. onChange(name,
 // text) is called on every edit. Problems (Lex's errors and warnings, with
@@ -379,7 +260,7 @@ const notEditableOutsideInsert = () => [
 // underlines, margin dots and hover messages.
 export function createEditor(parent, onRun, { vimMode = false, onChange = () => {}, allText = () => '', onHelp = () => {}, onDoc = () => {} } = {}) {
   const vimSlot = new Compartment();
-  const vimExt = () => (vimMode ? [vim({ status: true }), heldKeys(), replayKeys ? notEditableOutsideInsert() : []] : []);
+  const vimExt = () => (vimMode ? [vim({ status: true }), ipadVim()] : []);
   Vim.defineEx('write', 'w', () => onRun());
   let current = null;
   const extensions = [

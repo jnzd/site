@@ -1,5 +1,5 @@
 # A first Lex program: one provision, written as a rule a system can enforce.
-# Edit it: the output and Lexdoc update as you type.
+# Edit it: the reading on the right updates as you type.
 
 law "Toy data protection law"
 

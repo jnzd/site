@@ -1,0 +1,66 @@
+/* Lexdoc inside the playground: the readings only. The code is right beside
+   it in the editor, so each event and rule keeps just a small label (its
+   keyword and name) above its reading, and types are left out. Each
+   statement hangs on a ring, the site's mark. Loaded after site.css. */
+body.container { max-width: 44rem; margin: 0; padding: 1.25rem 1.5rem 3rem; font-size: .95rem; }
+.row { display: block; margin: 0; --bs-gutter-x: 0; }
+.row > * { width: auto; max-width: none; padding: 0; flex: none; }
+
+/* The law and its parts: plain, not bold. */
+.title-row { border: 0; margin: 1.6rem 0 .4rem; }
+.lex-stmt-section-law .title-row { margin-top: 0; }
+.lex-stmt-section-law { font-size: 1.35rem; font-weight: 400; letter-spacing: -.01em; }
+.lex-stmt-section-title, .lex-stmt-section-chapter, .lex-stmt-section-section, .lex-stmt-section-article { font-size: 1rem; font-weight: 400; color: var(--strong); }
+.lex-stmt-section-law .lex-section-kind { display: none; }
+.lex-section-kind { color: var(--muted); }
+.lex-section-links { display: none; }
+
+.lex-stmt-type { display: none; }
+
+/* An event or a rule: a ring, a small label, its reading. */
+.lex-stmt-event, .lex-stmt-rule { position: relative; padding: .55rem 0 .55rem 1.4rem; border-radius: 6px; }
+.lex-stmt-event::before, .lex-stmt-rule::before {
+  content: ""; position: absolute; left: 0; top: .95rem; width: 9px; height: 9px; box-sizing: border-box;
+  border-radius: 50%; border: 1.5px solid var(--sand);
+}
+.lex-stmt-rule::before { background: var(--sand); }
+.lex-stmt-event .col-6:first-child, .lex-stmt-rule .col-6:first-child {
+  font: .72rem/1.4 var(--mono); color: var(--muted); margin-bottom: .15rem;
+}
+.lex-stmt-event .col-6:first-child .lex-keyword, .lex-stmt-rule .col-6:first-child .lex-keyword { color: var(--muted); font-weight: 400; padding: 0 .4em 0 0; }
+.lex-stmt-event .col-6:first-child .lex-ident { color: var(--muted); }
+.lex-event-args, .lex-rule-if, .lex-rule-then, .lex-rule-constrs { display: none; }
+.lex-rule-label { color: var(--muted); }
+
+.lex-reading.card { background: none; margin: 0; border-radius: 0; }
+.lex-reading .card-header { display: none; }
+.lex-reading .card-body { padding: 0; color: var(--strong); line-height: 1.6; }
+.lex-reading .card-body p { margin: .1rem 0; }
+.lex-reading .card-body p:empty { display: none; }
+.lex-reading ul { margin: .15rem 0 .35rem; padding-left: 1.1rem; }
+.lex-reading li { margin: .1rem 0; }
+.lex-reading li::marker { color: var(--faint); }
+.lex-reading-verb { color: var(--accent); font-weight: 400; }
+.lex-formula-term, .lex-reading .lex-ident { color: var(--sand); }
+.lex-docstring-body { color: var(--text); }
+
+/* Pointing at a statement: it can be shown in the editor. */
+.lex-has-source { cursor: pointer; transition: background .15s; }
+.lex-has-source:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.lex-has-source:hover::before { border-color: var(--accent); }
+.lex-stmt-rule.lex-has-source:hover::before { background: var(--accent); }
+.lex-subformula-reading-active { background: none; }
+
+/* What still shows as code (an import, labels) in the site's warm palette. */
+.lex-keyword, .lex-section-kind + .lex-keyword { color: var(--muted); font-weight: 400; }
+.lex-ident, .lex-typ { color: var(--muted); }
+.lex-string, .lex-const { color: var(--sand); }
+
+/* An import: a small label like the others, its format and text linked out. */
+.lex-stmt-import { font: .72rem/1.4 var(--mono); color: var(--muted); margin: 0 0 .2rem; }
+.lex-stmt-import .lex-keyword { padding: 0 .4em 0 0; }
+.lex-out { color: var(--sand); text-decoration: underline 1px color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .2em; }
+.lex-out .lex-keyword, .lex-out .lex-ident { color: inherit; }
+.lex-out:hover { color: var(--accent); text-decoration-color: currentColor; }
+.lex-out::after { content: "\2197"; font-family: var(--sans); font-size: .9em; margin-left: .15em; }
+.badge { background: none; border: 1px solid var(--line); color: var(--muted); font-weight: 400; }

@@ -21,6 +21,7 @@
   ],
   "subtitle": "Extending the Lex language with refinement, so abstract legal specifications can be made concrete for specific use cases",
   "institution": "ETH Zurich",
+  "playground": "lex/playground",
   "pdf": "pdf/",
   "thesisPdf": "entries/lex-refinement/thesis.pdf",
   "pdfArchive": {

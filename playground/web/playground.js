@@ -15,12 +15,6 @@ const sourceNames = () => Object.keys(files).filter(shown).sort((a, b) => (b ===
 
 let examples = {}, exampleKey = null, files = {}, main = null, current = null;
 
-// Apple keyboards run with Cmd+Enter (CodeMirror's Mod), others with Ctrl+Enter.
-const apple = /Mac|iPhone|iPad|iPod/.test(navigator.platform) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1);
-if (apple) {
-  document.querySelector('.shortcut .mod').textContent = '⌘';
-  $('run').title = 'Run (⌘+Enter)';
-}
 
 // ---- Saved work ---------------------------------------------------------------
 // Per example, what differs from it: { main, changed: {name: text}, removed: [name] }.
@@ -56,15 +50,18 @@ function save() {
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
 addEventListener('pagehide', save);
 
+// The examples: one word each, in a row. A dot marks the ones you changed.
 function renderExamples() {
   const keys = Object.keys(examples).concat(work[SHARED] ? [SHARED] : []);
-  const label = (k) => (k === SHARED ? 'Shared program' : k) + (k !== SHARED && work[k] ? ' (edited)' : '');
-  const sel = $('example');
-  if (sel.options.length !== keys.length || [...sel.options].some((o, i) => o.value !== keys[i] || o.text !== label(keys[i])))
-    sel.replaceChildren(...keys.map((k) => new Option(label(k), k)));
-  sel.value = exampleKey;
+  $('examples').replaceChildren(...keys.map((k) => {
+    const b = el('button', { type: 'button', className: 'example' + (k === exampleKey ? ' current' : ''), textContent: k === SHARED ? 'Shared' : k,
+      title: k === SHARED ? 'The program from the link you opened' : examples[k].about || '', onclick: () => { if (k !== exampleKey) { save(); openProgram(k); } } });
+    b.setAttribute('aria-pressed', String(k === exampleKey));
+    if (k !== SHARED && work[k]) b.append(el('span', { className: 'edited', title: 'Changed by you' }));
+    return b;
+  }));
   const edited = exampleKey === SHARED ? JSON.stringify(diff()) !== JSON.stringify(work.sharedLink || {}) : !!work[exampleKey];
-  $('reset').disabled = !edited;
+  $('reset').hidden = !edited;
 }
 
 function openProgram(key) {
@@ -73,22 +70,18 @@ function openProgram(key) {
   files = fs; main = m; current = null;
   editor.reset();
   renderFiles();
+  editor.view.scrollDOM.scrollTop = 0;
   renderExamples();
   clearResult();
-  autoCheck = !heavy();
-  if (autoCheck) checkSoon(0);
-  else if (lexLoaded) idleStatus();
+  lastMs = 0;
+  checkSoon(0);
 }
-$('example').onchange = () => { const key = $('example').value; save(); openProgram(key); };
 $('reset').onclick = () => {
   if (exampleKey === SHARED) work[SHARED] = { ...work.sharedLink };
   else delete work[exampleKey];
   try { localStorage.setItem(STORE, JSON.stringify(work)); } catch {}
   openProgram(exampleKey);
 };
-// A large program (MiniTwit and the GDPR) takes seconds, during which Lex
-// holds the page: it waits for Run. Small ones are checked as you type.
-const heavy = () => Object.entries(files).filter(([f]) => shown(f)).reduce((n, [, t]) => n + t.length, 0) > 20000;
 
 // ---- Share --------------------------------------------------------------------
 const b64url = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -129,14 +122,16 @@ function edited(name, text) {
   checkSoon();
 }
 const allText = () => sourceNames().map((f) => files[f]).join('\n');
-const editorOptions = () => ({ vimMode: $('vim').checked, onChange: edited, allText, onHelp: (id) => openReference(id), onDoc: (t) => showInDoc(t) });
+const editorOptions = () => ({ vimMode: vimOn, onChange: edited, allText, onHelp: (id) => openReference(id), onDoc: (t) => showInDoc(t) });
 const editor = LexEditor.createEditor($('source'), () => run(), { ...editorOptions(), vimMode: vimOn });
 let stackEditors = new Map();
-$('vim').checked = vimOn;
-$('vim').onchange = () => {
-  try { localStorage.setItem('lex-vim', $('vim').checked ? '1' : '0'); } catch {}
-  editor.setVim($('vim').checked);
-  for (const ed of stackEditors.values()) ed.setVim($('vim').checked);
+$('vim').setAttribute('aria-pressed', String(vimOn));
+$('vim').onclick = () => {
+  vimOn = !vimOn;
+  $('vim').setAttribute('aria-pressed', String(vimOn));
+  try { localStorage.setItem('lex-vim', vimOn ? '1' : '0'); } catch {}
+  editor.setVim(vimOn);
+  for (const ed of stackEditors.values()) ed.setVim(vimOn);
 };
 
 const ICON = {
@@ -312,7 +307,6 @@ function addFileMenu(anchor) {
 function afterFilesChanged() {
   renderFiles();
   save();
-  autoCheck = !heavy();
   checkSoon();
 }
 
@@ -372,15 +366,14 @@ async function loadLex() {
   const e = wantWasm ? 'wasm' : 'js';
   const t = performance.now();
   status(`Loading Lex${e === 'wasm' ? ' (wasm)' : ''}…`);
-  $('run').disabled = true;
   await loadScript(e === 'wasm' ? 'lexweb.bc.wasm.js' : 'lexweb.bc.js');
   for (let i = 0; typeof self.lexRun !== 'function'; i++) {
     if (i > 1000) throw new Error('Lex did not start');
     await new Promise((r) => setTimeout(r, 10));
   }
   lexLoaded = true;
-  status(`Lex loaded${e === 'wasm' ? ' (wasm)' : ''} in ${Math.round(performance.now() - t)} ms`);
-  $('run').disabled = false;
+  status('');
+  console.log(`Lex loaded${e === 'wasm' ? ' (wasm)' : ''} in ${Math.round(performance.now() - t)} ms`);
 }
 let assets = null;
 async function runLex(mode) {
@@ -471,7 +464,7 @@ function problemList(list, cls) {
 // The formula is laid out to fit the pane (LexEditor.formatMfotl); copy and
 // download give Lex's own text. On a failed run: the errors, each a link to
 // its place. Warnings go in a strip above either.
-let lastResult = null, outFiles = [], outTab = 'mfotl', caseShown = false;
+let lastResult = null, outFiles = [], outTab = 'mfotl';
 const hl = (s) => LexEditor.highlightMfotl(s);
 // Characters that fit on a line of a box, in its monospace font.
 let charWidth = 0;
@@ -488,57 +481,33 @@ function columns(box) {
 function outHtml(f, box) {
   if (f.id === 'mfotl') return hl(LexEditor.formatMfotl(f.text, columns(box)));
   if (f.id === 'case') return esc(f.text)
-    .replace(/\b(holds|HOLDS|OK|needed)\b/g, '<span class="tok-op">$1</span>')
-    .replace(/\b(does not hold|DOES NOT HOLD|FAIL(?:ED)?|MISSING|defeated by)\b/g, '<span class="tok-kw">$1</span>');
+    .replace(/\b(holds|HOLDS|OK|needed)\b/g, '<span class="tok-ok">$1</span>')
+    .replace(/\b(does not hold|DOES NOT HOLD|FAIL(?:ED)?|MISSING|defeated by)\b/g, '<span class="tok-bad">$1</span>');
   return hl(f.text);
 }
+// One file at a time on the right: the verdict of a case, or the formula
+// (what lex -o writes as name.mfotl). Errors take the formula's place.
 function renderOutput() {
   const r = lastResult;
-  const name = (main || 'lex').split('/').pop().replace(/\.\w+$/, '');
   const errs = problems.filter((p) => p.severity === 'error');
   outFiles = !r ? [] : r.ok
-    ? [...(r.caseOut ? [{ id: 'case', name: 'Case evaluation', text: r.caseOut }] : []),
-      { id: 'sig', name: name + '.sig', text: r.sig }, { id: 'mfotl', name: name + '.mfotl', text: r.mfotl }]
-    : [{ id: 'errors', name: errs.length === 1 ? '1 error' : `${errs.length} errors`, text: r.output.trim() }];
+    ? [...(r.caseOut ? [{ id: 'case', name: 'Verdict', text: r.caseOut }] : []), { id: 'mfotl', name: 'Formula', text: r.mfotl }]
+    : [{ id: 'mfotl', errors: true, name: errs.length === 1 ? '1 error' : `${errs.length} errors`, text: r.output.trim() }];
   const warns = problems.filter((p) => p.severity === 'warning');
   $('warnings').hidden = !warns.length;
   $('warnings').replaceChildren(...(warns.length ? [problemList(warns, 'problems')] : []));
-  const first = r?.caseOut ? 'case' : outFiles[outFiles.length - 1]?.id;
-  if (r?.caseOut && !caseShown) { caseShown = true; outTab = 'case'; }
-  if (!r?.caseOut) caseShown = false;
-  if (phone.matches) renderStackOut(); else showOutTab(outFiles.some((f) => f.id === outTab) ? outTab : first);
+  for (const l of jumpLinks) if (l.dataset.tab === 'case') l.hidden = !r?.caseOut;
+  if (outTab === 'case' && !r?.caseOut && r) outTab = 'mfotl';
+  const f = outFiles.find((x) => x.id === outTab);
+  const box = phone.matches ? $('stack-out') : $('output');
+  if (phone.matches) { $('output').replaceChildren(); $('stack-out').replaceChildren(...(f ? [el('pre', { className: 'stack-pre' })] : [])); }
+  if (f) requestAnimationFrame(() => fileBody(f, phone.matches ? $('stack-out').firstChild : $('output')));
+  else box.replaceChildren();
 }
 function fileBody(f, box) {
-  if (f.id === 'errors') { box.className = (box.className.replace(/\s*error\b/, '')) + ' error'; box.replaceChildren(problemList(problems.filter((p) => p.severity === 'error'), 'problems')); }
+  if (!box) return;
+  if (f.errors) { box.classList.add('error'); box.replaceChildren(problemList(problems.filter((p) => p.severity === 'error'), 'problems')); }
   else { box.classList.remove('error'); box.innerHTML = outHtml(f, box); }
-}
-function showOutTab(id) {
-  outTab = id;
-  const f = outFiles.find((x) => x.id === id);
-  $('out-tabs').replaceChildren(...(outFiles.length ? outFiles.map((x) => {
-    const b = el('button', { type: 'button', className: x.id === id ? 'active' : '', textContent: x.name, onclick: () => showOutTab(x.id) });
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-selected', String(x.id === id));
-    return b;
-  }) : [el('span', { className: 'pane-title', textContent: 'MFOTL' })]));
-  $('out-tools').hidden = !f || f.id === 'errors';
-  if (f) fileBody(f, $('output')); else $('output').replaceChildren();
-}
-const copyText = async (b, text) => { try { await navigator.clipboard.writeText(text); flash(b, 'Copied'); } catch { flash(b, 'Copy failed'); } };
-$('out-copy').onclick = () => copyText($('out-copy'), outFiles.find((x) => x.id === outTab).text);
-$('out-download').onclick = () => { const f = outFiles.find((x) => x.id === outTab); lexSaveHtml(f.text + '\n', f.name, 'text/plain'); };
-// Phones: the output files one after another, each foldable.
-function renderStackOut() {
-  $('stack-out').replaceChildren(...outFiles.map((f) => {
-    const tools = f.id === 'errors' ? [] : [button('copy', `Copy ${f.name}`, (e) => copyText(e.currentTarget, f.text)),
-      button('download', `Download ${f.name}`, () => lexSaveHtml(f.text + '\n', f.name, 'text/plain'))];
-    const sec = stackSection('out:' + f.id, f.name, tools);
-    const box = el('pre', { className: 'stack-pre' });
-    sec.append(box);
-    // Measure once the box is in the page.
-    requestAnimationFrame(() => fileBody(f, box));
-    return sec;
-  }));
 }
 // Re-lay the formula when the pane changes width.
 let lastCols = 0;
@@ -554,108 +523,57 @@ function flash(b, text) {
   b.dataset.flash = text;
   setTimeout(() => { b.title = t; b.classList.remove('done'); delete b.dataset.flash; }, 1400);
 }
+const copyText = async (b, text) => { try { await navigator.clipboard.writeText(text); flash(b, 'Copied'); } catch { flash(b, 'Copy failed'); } };
 
-// Lexdoc styles: extra style sheets laid over Lex's own (see web/lexdoc/).
-// base.css (layout fixes) and print.css (paper) apply to every style.
-// Bootstrap and jQuery, which Lexdoc pages load from a CDN, come from the
-// playground itself (vendor/), so nothing depends on a third-party server.
-// Every style has a light and a dark version and follows the page's theme.
-const DOC_STYLES = { lexdoc: ['lexdoc/original.css'], site: ['theme.css', 'lexdoc/site.css'], statute: ['lexdoc/statute.css'] };
-const DOC_BACKGROUND = { lexdoc: ['#fff', '#15171a'], site: ['var(--panel)', 'var(--panel)'], statute: ['#fbfaf6', '#1a1916'] };
-const pageDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+// ---- The reading (Lexdoc) ----------------------------------------------------
+// Lex's Lexdoc page in one style only: the site's, cut down to the readings
+// (lexdoc/play.css), since the code is right beside it. Bootstrap and jQuery,
+// which Lexdoc pages load from a CDN, come from the playground itself.
+const DOC_CSS = ['lexdoc/base.css', 'theme.css', 'lexdoc/site.css', 'lexdoc/play.css'];
 const BOOTSTRAP = /<link href="https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap@[^"]*"[^>]*>/;
 const JQUERY = /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/jquery@[^"]*"><\/script>/;
 let lastDoc = null;
-try { const s = localStorage.getItem('lexdoc-style'); if (s in DOC_STYLES) $('docstyle').value = s; } catch {}
-const withTheme = (html, extra = '') => {
+const withTheme = (html) => {
   const theme = document.documentElement.dataset.theme;
-  return html.replace('<html lang="en">', `<html lang="en"${theme ? ` data-theme="${theme}"` : ''}${extra}>`);
+  return html.replace('<html lang="en">', `<html lang="en"${theme ? ` data-theme="${theme}"` : ''}>`);
 };
-function renderDoc() {
+// The frame's styles and scripts go in as text, not as links: a srcdoc frame
+// resolves links against the page's address, and where that address stops
+// serving them (a host with expiring file links), the reading lost all its
+// styles on the next run.
+let docAssets = null;
+const loadDocAssets = () => docAssets ||= (async () => {
+  const text = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.text(); };
+  const [bootstrap, jquery, tap, ...css] = await Promise.all(['vendor/bootstrap.min.css', 'vendor/jquery.min.js', 'lexdoc/tap.js', ...DOC_CSS].map(text));
+  const script = (js) => `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`;
+  return { bootstrap: `<style>${bootstrap}</style>`, jquery: script(jquery), tap: script(tap), css: css.map((c) => `<style>${c}</style>`).join('') };
+})().catch((e) => { docAssets = null; throw e; });
+async function renderDoc() {
   if (lastDoc === null) return;
-  const style = $('docstyle').value;
-  const links = ['lexdoc/base.css', ...DOC_STYLES[style], 'lexdoc/print.css'].map((h) => `<link rel="stylesheet" href="${h}">`).join('');
-  $('doc').style.background = DOC_BACKGROUND[style][pageDark() ? 1 : 0];
-  $('doc').srcdoc = withTheme(lastDoc)
-    .replace(BOOTSTRAP, '<link rel="stylesheet" href="vendor/bootstrap.min.css">')
-    .replace(JQUERY, '<script src="vendor/jquery.min.js"></script>')
-    .replace('</head>', links + '</head>')
-    .replace('</body>', '<script src="lexdoc/tap.js"></script></body>');
+  const doc = lastDoc, a = await loadDocAssets();
+  if (doc !== lastDoc) return;
+  const y = $('doc').contentWindow?.scrollY || 0;
+  $('doc').onload = () => { try { $('doc').contentWindow.scrollTo(0, y); } catch {} };
+  $('doc').srcdoc = withTheme(doc)
+    .replace(BOOTSTRAP, () => a.bootstrap)
+    .replace(JQUERY, () => a.jquery)
+    .replace('</head>', () => a.css + '</head>')
+    .replace('</body>', () => a.tap + '</body>');
 }
-$('docstyle').onchange = () => {
-  try { localStorage.setItem('lexdoc-style', $('docstyle').value); } catch {}
-  renderDoc();
-};
-// Lexdoc follows the light/dark toggle.
+// The reading follows the light/dark toggle.
 new MutationObserver(() => renderDoc())
   .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-// ---- Lexdoc full-size, print and download --------------------------------
-// One self-contained page: every style (switchable from a bar on top),
-// Bootstrap, jQuery and the site fonts inlined, so it also works as a
-// downloaded file, offline.
-const fetchText = async (u) => (await fetch(u)).text();
-async function inlineFonts(css) {
-  for (const [m, f] of [...css.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)]) {
-    const b = new Uint8Array(await (await fetch(f)).arrayBuffer());
-    let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
-    css = css.replace(m, `url(data:font/woff2;base64,${btoa(bin)})`);
-  }
-  return css;
-}
-let standaloneParts = null;
-async function standaloneDoc({ print = false } = {}) {
-  standaloneParts ||= (async () => {
-    const styleTag = async (name, files) => `<style data-style="${name}">${(await Promise.all(files.map(async (f) => inlineFonts(await fetchText(f))))).join('\n')}</style>`;
-    return {
-      bootstrap: `<style>${await fetchText('vendor/bootstrap.min.css')}</style>`,
-      jquery: `<script>${(await fetchText('vendor/jquery.min.js')).replace(/<\/script/gi, '<\\/script')}</script>`,
-      styles: `<style>${await fetchText('lexdoc/base.css')}</style>`
-        + (await Promise.all(Object.entries(DOC_STYLES).map(([k, fs]) => styleTag(k, fs)))).join('')
-        + `<style>${await fetchText('lexdoc/print.css')}</style><style>${await fetchText('lexdoc/viewer.css')}</style>`,
-      viewer: `<script>${await fetchText('lexdoc/save.js')}\n${await fetchText('lexdoc/viewer.js')}\n${await fetchText('lexdoc/tap.js')}</script>`,
-    };
-  })();
-  const p = await standaloneParts;
-  const title = (lastDoc.match(/<title>([^<]*)<\/title>/) || [, 'Lexdoc'])[1];
-  const bar = `<div class="lex-viewer-bar" data-file="${docName()}"><span class="t">${title}</span>`
-    + `<select aria-label="Style"><option value="site">Site style</option><option value="statute">Statute style</option><option value="lexdoc">Original style</option></select>`
-    + `<button type="button" data-act="theme" title="Dark" aria-label="Dark"><svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.8A5.8 5.8 0 0 1 6.2 2.5a5.8 5.8 0 1 0 7.3 7.3z"/></svg>`
-    + `<svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3"/></svg></button>`
-    + `<button type="button" data-act="print" title="Print"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6V1.5h8V6M4 12H2V6h12v6h-2M4 9.5h8v5H4z"/></svg><span>Print</span></button>`
-    + `<button type="button" data-act="pdf" title="Save as PDF (in the print dialog, choose Save as PDF)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1.5H3.5v13h9v-10zM9.5 1.5v3h3"/><path d="M5.5 9.5h5M5.5 12h3.5" /></svg><span>PDF</span></button>`
-    + `<button type="button" data-act="download" title="Download as HTML"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4.5 7 8 10.5 11.5 7M2 12.5V14.5h12v-2"/></svg><span>HTML</span></button></div>`;
-  return withTheme(lastDoc, ` data-style="${$('docstyle').value}"${print ? ' data-print' : ''}`)
-    .replace(BOOTSTRAP, () => p.bootstrap)
-    .replace(JQUERY, () => p.jquery)
-    .replace('</head>', () => p.styles + '</head>')
-    .replace(/(<body[^>]*>)/, (m) => m + bar)
-    .replace(/<\/html>\s*$/, () => p.viewer + '</html>');
-}
-const docName = () => (main || 'lex').split('/').pop().replace(/\.\w+$/, '') + '-lexdoc.html';
-async function openDoc(print) {
-  // Open the tab right away (browsers block pop-ups opened after an await).
-  const w = window.open('', '_blank');
-  const url = URL.createObjectURL(new Blob([await standaloneDoc({ print })], { type: 'text/html' }));
-  if (w) w.location = url; else location.href = url;
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
-$('doc-open').onclick = () => openDoc(false);
-$('doc-print').onclick = () => openDoc(true);
-$('doc-download').onclick = async () => lexSaveHtml(await standaloneDoc(), docName());
-
 // ---- Results ------------------------------------------------------------------
 let lastDocResult = null;
-const DOC_HINT = 'Run Lex to see its Lexdoc here: the program as a document, each declaration and rule next to its reading.';
 function showDoc() {
   const ok = lastDoc !== null;
   $('doc').hidden = !ok;
-  $('doc-tools').hidden = !ok;
   $('doc-empty').hidden = ok;
   if (lastDocResult && !lastDocResult.ok)
     // Lexdoc can fail where MFOTL works (Lex's Lexdoc does not handle every refinement).
-    $('doc-empty').textContent = 'Lex could not build Lexdoc for this program: ' + lastDocResult.output.trim().replace(/^Uncaught exception:\s*/, '');
-  else if (!ok) $('doc-empty').textContent = lastResult ? 'No Lexdoc: fix the errors first.' : DOC_HINT;
+    $('doc-empty').textContent = 'Lex could not write the reading of this program: ' + lastDocResult.output.trim().replace(/^Uncaught exception:\s*/, '');
+  else if (!ok) $('doc-empty').textContent = lastResult ? 'Fix the errors on the left to read the program.' : 'The reading of your program appears here.';
 }
 function clearResult() {
   lastResult = lastDocResult = lastDoc = null;
@@ -663,72 +581,61 @@ function clearResult() {
   applyProblems();
   renderOutput();
   showDoc();
-  $('smt').hidden = $('lexlog').hidden = true;
   $('status').className = 'status';
+  status('');
 }
-const idleStatus = () => { $('status').className = 'status'; status('Press Run to compile. This program is large, so it is not checked as you type.'); };
 
 function showResult(r, d, ms) {
   lastResult = r;
   lastDocResult = d;
-  // On a phone, a dot on Output and Lexdoc in the section bar until seen.
-  for (const l of jumpLinks) if (!l.classList.contains('current') && l.dataset.for !== 'source-pane') l.classList.add('fresh');
   lastDoc = d && d.ok ? d.output : null;
   if (lastDoc !== null) renderDoc();
   problems = collectProblems(r, d);
   applyProblems();
-  const n = r.smt.length, errs = problems.filter((p) => p.severity === 'error').length;
+  const errs = problems.filter((p) => p.severity === 'error').length;
   $('status').className = 'status ' + (r.ok ? 'ok' : 'bad');
-  status((r.ok ? 'Compiled' : errs === 1 ? '1 error' : `${errs || 'Some'} errors`) + ` in ${ms} ms` +
-         (n ? `, ${n} Z3 ${n === 1 ? 'query' : 'queries'}` : '') + (r.passes > 1 ? `, ${r.passes} passes` : ''));
+  status(r.ok ? `${ms} ms` : errs === 1 ? '1 error' : `${errs || 'Some'} errors`);
+  $('status').title = r.ok ? `Compiled in ${ms} ms` + (r.smt.length ? `, ${r.smt.length} Z3 ${r.smt.length === 1 ? 'query' : 'queries'}` : '') : 'Click to see the first error';
+  // A case opens on its verdict, once.
+  if (r.caseOut && caseKey !== exampleKey) { caseKey = exampleKey; setView('output-pane', 'case'); }
   renderOutput();
   showDoc();
-  $('smt').hidden = n === 0;
-  // What else Lex printed while compiling (its compiler's debug lines).
-  const debug = r.log.split('\n').filter((l) => l.trim() !== '' && !/^Warning\b/.test(l)).join('\n');
-  $('lexlog').hidden = !debug;
-  $('lexlog-text').textContent = debug;
-  $('smt-list').replaceChildren(...r.smt.map(([s, a], i) => el('pre', { textContent:
-    `; query ${i + 1}: Z3 answered ${a}` + (a === 'unsat' ? ' (the implication holds)' : a === 'sat' ? ' (counterexample exists)' : '') + '\n' + s })));
 }
+let caseKey = null;
+$('status').onclick = () => { const p = problems.find((x) => x.severity === 'error'); if (p && p.file) reveal(p); };
 
-// ---- Running: by hand, and as you type --------------------------------------
-// Programs without a refinement compile in a fraction of a second, so they are
-// checked after each pause in typing. A refinement asks Z3 (seconds, and Lex
-// holds the page meanwhile): only when Run is pressed.
-let autoCheck = true, checkTimer = null, running = false, again = null;
-function checkSoon(ms = 650) {
+// The verdict: what lex -mode case prints, without its list of every rule
+// (the rules are in the source and the reading).
+const verdict = (out) => out.trim().replace(/^Rules\n(?:[ \t]+.*\n?)*\n*/m, '');
+
+// ---- Running: as you type ---------------------------------------------------
+// Lex runs after each pause in typing. It holds the page while it runs, so
+// the pause it waits for grows with the time the last run took (a refinement
+// asks Z3, which takes seconds). Ctrl/Cmd+Enter runs at once.
+let checkTimer = null, running = false, again = false, lastMs = 0, runs = 0;
+function checkSoon(ms) {
   clearTimeout(checkTimer);
-  if (!autoCheck) {
-    if (lexLoaded && lastResult) { $('status').className = 'status stale'; status('Edited since the last run: press Run to compile again.'); }
-    return;
-  }
-  checkTimer = setTimeout(() => run({ auto: true }), ms);
+  checkTimer = setTimeout(run, ms ?? Math.max(650, Math.min(4000, 1.5 * lastMs)));
 }
-async function run({ auto = false } = {}) {
+async function run() {
   clearTimeout(checkTimer);
   if (!lexLoaded) return;
-  if (running) { again = { auto: auto && (again?.auto ?? true) }; return; }
+  if (running) { again = true; return; }
   running = true;
-  $('run').disabled = true;
-  // A check as you type is quick: no dimming, only the status line.
-  if (!auto) document.body.classList.add('running');
   $('status').className = 'status running';
-  status(auto ? 'Checking…' : 'Running Lex…');
-  const t = performance.now();
-  if (!auto) await showOutputPane();
+  if (lastMs > 1500) document.body.classList.add('running');
   // Let the spinner paint before Lex takes over the page's thread.
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  const t = performance.now();
   try {
     const r = await runLex('mfotl');
     // Lexdoc from the same sources; Z3's answers are cached, so this is quick.
     const d = r.ok ? await runLex('doc') : null;
     // A case (case "…" with facts and claims): lex -mode case evaluates it.
-    if (r.ok && /^\s*case\s+"/m.test(files[main])) r.caseOut = (await runLex('case')).output.trim();
-    const ms = Math.round(performance.now() - t);
-    showResult(r, d, ms);
-    // Checking as you type stays on while it is quick and needs no Z3.
-    autoCheck = !heavy() && r.smt.length === 0 && ms < 2000;
+    if (r.ok && /^\s*case\s+"/m.test(files[main])) r.caseOut = verdict((await runLex('case')).output);
+    lastMs = Math.round(performance.now() - t);
+    showResult(r, d, lastMs);
+    runs++;
   } catch (e) {
     // Do not leave the previous program's output standing next to the error.
     clearResult();
@@ -736,52 +643,55 @@ async function run({ auto = false } = {}) {
     status(String(e));
   } finally {
     running = false;
-    $('run').disabled = false;
     document.body.classList.remove('running');
-    if (again) { const a = again; again = null; run(a); }
+    if (again) { again = false; run(); }
   }
 }
-$('run').onclick = () => run();
 
-// ---- Phones: the section tabs ------------------------------------------------
-// Source, Output and Lexdoc, one at a time, with the tabs on top and a round
-// Run button at the bottom.
-new MutationObserver(() => { $('run-mini').disabled = $('run').disabled; })
-  .observe($('run'), { attributes: true, attributeFilter: ['disabled'] });
-$('run-mini').onclick = () => run();
+// ---- Views: Reading, Verdict, Formula (and Source on phones) -----------------
+// On wide screens the source stays on the left and the tabs choose what the
+// right side shows. On phones one section at a time, the tabs on top.
 const jumpLinks = [...document.querySelectorAll('#jump a')];
 const SECTIONS = ['source-pane', 'output-pane', 'lexdoc'];
-let currentView = 'source-pane';
+let currentView = 'lexdoc';
 // Switching views never moves the tabs: if they were stuck to the top of the
 // screen they stay there (and each view gets back its own scroll position);
-// otherwise the page scrolls so they keep their place, also when the title
-// above them (shown with the source only) comes or goes.
+// otherwise the page scrolls so they keep their place.
 const viewScroll = {};
 function barHome(bar) {
   let e = bar.previousElementSibling;
   while (e && !e.offsetHeight) e = e.previousElementSibling;
+  if (!e) e = bar.parentElement.previousElementSibling;
   return e ? e.getBoundingClientRect().bottom + scrollY : 0;
 }
-function setView(id) {
+function setView(id, tab) {
+  if (id === 'source-pane' && !phone.matches) return;
   const bar = $('jump'), y0 = scrollY, home0 = barHome(bar);
-  viewScroll[currentView] = y0;
+  viewScroll[currentView + (currentView === 'output-pane' ? outTab : '')] = y0;
   currentView = id;
-  for (const s of SECTIONS) $(s).classList.toggle('off-view', s !== id);
-  for (const l of jumpLinks) l.classList.toggle('current', l.dataset.for === id);
-  for (const l of jumpLinks) if (l.dataset.for === id) l.classList.remove('fresh');
+  if (tab) outTab = tab;
+  for (const s of SECTIONS) $(s).classList.toggle('off-view', s !== id && !(s === 'source-pane' && !phone.matches));
+  for (const l of jumpLinks) {
+    const on = l.dataset.for === id && (!l.dataset.tab || l.dataset.tab === outTab);
+    l.classList.toggle('current', on);
+    if (on) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current');
+  }
+  if (id === 'output-pane') renderOutput();
   if (!phone.matches) return;
   const home = barHome(bar);
   // Room to scroll the tabs to the top even when this view is short.
   document.body.style.minHeight = `${home + innerHeight}px`;
-  scrollTo(0, y0 >= home0 - 1 ? Math.max(home, viewScroll[id] ?? home) : y0 + home - home0);
+  const key = id + (id === 'output-pane' ? outTab : '');
+  scrollTo(0, y0 >= home0 - 1 ? Math.max(home, viewScroll[key] ?? home) : y0 + home - home0);
   requestAnimationFrame(fitDoc);
 }
-setView('source-pane');
-for (const l of jumpLinks) l.addEventListener('click', (e) => { if (phone.matches) { e.preventDefault(); setView(l.dataset.for); } });
-phone.addEventListener('change', () => { if (!phone.matches) document.body.style.minHeight = ''; fitDoc(); });
+for (const l of jumpLinks) l.addEventListener('click', (e) => { e.preventDefault(); setView(l.dataset.for, l.dataset.tab); });
+const firstView = () => setView(phone.matches ? 'source-pane' : 'lexdoc');
+firstView();
+phone.addEventListener('change', () => { if (!phone.matches) document.body.style.minHeight = ''; if (currentView === 'source-pane' && !phone.matches) setView('lexdoc'); else setView(currentView); fitDoc(); });
 
-// On a phone the Lexdoc frame takes the height of its document, so the page
-// scrolls rather than a box inside it.
+// On a phone the reading's frame takes the height of its document, so the
+// page scrolls rather than a box inside it.
 function fitDoc() {
   const f = $('doc');
   if (!phone.matches) { f.style.height = ''; return; }
@@ -792,8 +702,6 @@ $('doc').addEventListener('load', () => {
   fitDoc();
   try { new ResizeObserver(fitDoc).observe($('doc').contentDocument.body); } catch {}
 });
-// Run by hand on a phone: show the output, where the progress is.
-async function showOutputPane() { if (phone.matches) setView('output-pane'); }
 
 // ---- Between source and Lexdoc ------------------------------------------------
 // Lexdoc lists the declarations and rules of the main file in order; events
@@ -815,14 +723,11 @@ function docNode(t) {
 }
 function showInDoc(t) {
   const node = docNode(t);
-  if (!node) { status(lastDoc === null ? 'Run Lex first: Lexdoc is made on each run.' : 'Lexdoc does not show this one (it is not in the main file).'); return; }
-  if (phone.matches) {
-    setView('lexdoc');
+  if (!node) { status(lastDoc === null ? 'No reading yet' : 'Not in the reading'); return; }
+  setView('lexdoc');
+  if (phone.matches)
     requestAnimationFrame(() => scrollTo({ top: $('doc').getBoundingClientRect().top + scrollY + node.getBoundingClientRect().top - $('jump').offsetHeight - 12, behavior: 'smooth' }));
-  } else {
-    $('lexdoc').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    node.scrollIntoView({ block: 'center' });
-  }
+  else node.scrollIntoView({ block: 'center', behavior: 'smooth' });
   node.classList.remove('lex-jumped'); void node.offsetWidth; node.classList.add('lex-jumped');
 }
 // The other way: a small button on each rule and event in Lexdoc.
@@ -847,25 +752,54 @@ function sourceOf(stmt) {
   }
   return r ? { file: main, line: r.line, col: 0, endCol: files[main].split('\n')[r.line - 1].length - 1 } : null;
 }
+// An import names a format and a legal text: link the format to its
+// specification and the text to its official source, read from the imported
+// file's metadata (Akoma Ntoso's FRBR URIs; Fedlex's become its page).
+const FORMATS = {
+  akomaNtoso: { url: 'https://docs.oasis-open.org/legaldocml/akn-core/v1.0/akn-core-v1.0-part1-vocabulary.html', title: 'Akoma Ntoso, the OASIS standard for legal documents in XML' },
+};
+function importSource(name) {
+  const f = Object.keys(files).find((k) => baseName(k) === name + '.xml');
+  const xml = f ? files[f].slice(0, 20000) : '';
+  const uri = (xml.match(/<FRBRuri value="(https?:[^"]+)"/) || [])[1];
+  if (!uri) return null;
+  const title = (xml.match(/<FRBRname xml:lang="de" value="([^"]+)"/) || xml.match(/<FRBRname[^>]* value="([^"]+)"/) || [])[1];
+  const fedlex = uri.match(/^https:\/\/fedlex\.data\.admin\.ch\/eli\/(cc\/[\w/]+?)\/\d{8}$/);
+  return { url: fedlex ? `https://fedlex.admin.ch/eli/${fedlex[1]}/de` : uri, title: (title ? title + ', ' : '') + 'the official text' };
+}
+function linkImports(d) {
+  for (const st of d.querySelectorAll('.lex-stmt-import')) {
+    const fmt = st.querySelectorAll('.lex-keyword')[1], id = st.querySelector('.lex-ident');
+    const wrap = (node, to) => {
+      if (!node || !to) return;
+      const a = d.createElement('a');
+      Object.assign(a, { href: to.url, target: '_blank', rel: 'noopener', title: to.title, className: 'lex-out' });
+      node.textContent = node.textContent.trim();
+      node.replaceWith(a);
+      a.append(node);
+      a.after(' ');
+    };
+    wrap(fmt, fmt && FORMATS[fmt.textContent.trim()]);
+    wrap(id, id && importSource(id.textContent.trim()));
+  }
+}
+
+// A click on a statement of the reading shows it in the editor.
 function addSourceLinks() {
   const d = $('doc').contentDocument;
   if (!d) return;
-  const style = d.createElement('style');
-  style.textContent = `.lex-stmt-rule, .lex-stmt-event { position: relative; }
-    .lex-to-source { position: absolute; top: .2rem; right: .2rem; z-index: 2; padding: .1rem .5rem; border: 1px solid currentColor;
-      border-radius: 999px; background: transparent; color: inherit; opacity: .45; font: 11px/1.4 system-ui, sans-serif; cursor: pointer; }
-    .lex-to-source:hover, .lex-to-source:focus-visible { opacity: 1; }
-    @media print { .lex-to-source { display: none; } }`;
-  d.head.append(style);
+  linkImports(d);
   for (const stmt of d.querySelectorAll('.lex-stmt-rule, .lex-stmt-event')) {
     if (!sourceOf(stmt)) continue;
-    const b = d.createElement('button');
-    b.type = 'button';
-    b.className = 'lex-to-source';
-    b.textContent = 'Source';
-    b.title = 'Show this in the editor';
-    b.onclick = (e) => { e.stopPropagation(); const p = sourceOf(stmt); if (p) { if (!phone.matches) $('source-pane').scrollIntoView({ behavior: 'smooth', block: 'start' }); reveal(p); } };
-    stmt.append(b);
+    stmt.classList.add('lex-has-source');
+    stmt.title = 'Show in the editor';
+    stmt.addEventListener('click', (e) => {
+      if (e.target.closest('a') || d.getSelection().toString()) return;
+      const p = sourceOf(stmt);
+      if (!p) return;
+      if (phone.matches) setView('source-pane');
+      reveal(p);
+    });
   }
 }
 $('doc').addEventListener('load', addSourceLinks);
@@ -938,8 +872,8 @@ $('ref').addEventListener('click', (e) => { if (e.target === $('ref')) $('ref').
   openProgram(open);
   if (shared) save();
   await loadLex();
-  if (autoCheck) run({ auto: true }); else idleStatus();
+  run();
 })().catch((e) => { status(`Could not start: ${e.message}. Reload the page.`); console.error(e); });
 addEventListener('pagehide', () => { try { localStorage.setItem('lex-playground-open', exampleKey); } catch {} });
 // For the browser tests.
-self.lexPlayground = { get editor() { return editor; }, get stackEditors() { return stackEditors; }, get files() { return files; } };
+self.lexPlayground = { get runs() { return runs; }, get busy() { return running || again; }, get result() { return lastResult; }, get editor() { return editor; }, get stackEditors() { return stackEditors; }, get files() { return files; } };

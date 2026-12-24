@@ -1,8 +1,9 @@
 // Takes screenshots of the playground for review (desktop light, desktop dark,
-// phone). Usage: node screenshots.mjs <chrome> <out dir>
+// a wide screen, phone). Usage: node screenshots.mjs <chrome> <out dir>
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { ready, pick, view } from './common.mjs';
 
 const [chrome = '/usr/bin/google-chrome', out = 'screenshots'] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
@@ -13,60 +14,40 @@ const browser = await chromium.launch({ executablePath: chrome, args: ['--no-san
 async function open(opts) {
   const page = await browser.newPage(opts);
   await page.goto('http://localhost:8125/');
-  await page.waitForFunction(() => !document.getElementById('run').disabled, null, { timeout: 60000 });
+  await ready(page);
+  await page.waitForTimeout(800);
   return page;
-}
-async function run(page, example, mode = 'mfotl') {
-  await page.selectOption('#example', example);
-  await page.evaluate(() => document.getElementById('run').click());
-  await page.waitForFunction(() => /^(Compiled|\d+ errors?)/.test(document.getElementById('status').textContent) && !document.getElementById('run').disabled, null, { timeout: 120000 });
-  if (mode === 'doc') await page.locator('#lexdoc').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(300);
 }
 const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
 
-const view = (page, id) => page.evaluate((id) => document.querySelector(`#jump a[data-for="${id}"]`).click(), id);
-
 let page = await open(desktop);
-await run(page, 'Start here: a toy privacy law');
-await page.screenshot({ path: `${out}/1-start-mfotl.png` });
-await run(page, 'Tutorial (GDPR excerpt)', 'doc');
-await page.waitForTimeout(1500);
-await page.screenshot({ path: `${out}/2-tutorial-lexdoc.png` });
-for (const style of ['statute', 'lexdoc']) {
-  await page.selectOption('#docstyle', style);
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: `${out}/2-tutorial-lexdoc-${style}.png` });
-}
-await page.selectOption('#docstyle', 'site');
-await run(page, 'MiniTwit refines the GDPR (uses Z3)');
-await page.evaluate(() => { document.getElementById('smt').open = true; scrollTo(0, 0); });
-await page.screenshot({ path: `${out}/3-minitwit-refinement-z3.png` });
-await page.close();
-
-page = await open(desktop);
-await run(page, 'Court: can an appeal go to the Federal Supreme Court? (a case)');
-await page.screenshot({ path: `${out}/8-case-evaluation.png` });
+await page.screenshot({ path: `${out}/1-privacy-reading.png` });
+await view(page, 'output-pane', 'mfotl');
+await page.screenshot({ path: `${out}/2-privacy-formula.png` });
+await pick(page, 'Court');
+await page.screenshot({ path: `${out}/3-court-verdict.png` });
 await page.click('#ref-open');
 await page.waitForTimeout(400);
-await page.screenshot({ path: `${out}/9-reference.png` });
+await page.screenshot({ path: `${out}/4-reference.png` });
 await page.close();
 
 page = await open({ ...desktop, colorScheme: 'dark' });
-await run(page, 'A newsletter app that refines it (.rex)');
-await page.screenshot({ path: `${out}/4-newsletter-app-dark.png` });
+await pick(page, 'Newsletter');
+await page.screenshot({ path: `${out}/5-newsletter-dark.png` });
+await page.close();
+
+page = await open({ viewport: { width: 2250, height: 1250 }, colorScheme: 'dark' });
+await page.screenshot({ path: `${out}/6-wide-dark.png` });
 await page.close();
 
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 page = await open(phone);
-await run(page, 'Start here: a toy privacy law');
-await view(page, 'source-pane');
-await page.screenshot({ path: `${out}/5-phone-source.png` });
-await view(page, 'output-pane');
-await page.screenshot({ path: `${out}/6-phone-output.png` });
+await page.screenshot({ path: `${out}/7-phone-source.png` });
 await view(page, 'lexdoc');
 await page.waitForTimeout(1200);
-await page.screenshot({ path: `${out}/7-phone-lexdoc.png` });
+await page.screenshot({ path: `${out}/8-phone-reading.png` });
+await view(page, 'output-pane', 'mfotl');
+await page.screenshot({ path: `${out}/9-phone-formula.png` });
 await view(page, 'source-pane');
 await page.click('#ref-open');
 await page.waitForTimeout(400);

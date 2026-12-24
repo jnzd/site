@@ -3,5 +3,16 @@
   "tagline": "Computer science, ETH Zurich",
   "intro": "My theses and talks are about checking running software against formal rules, and about Lex, a language for turning laws into such rules.",
   "cname": "degelo.dev",
-  "analyticsToken": "02f697fdf84d4790bf19ff44c2e401b2"
+  "analyticsToken": "02f697fdf84d4790bf19ff44c2e401b2",
+  "tools": [
+    {
+      "year": "2026",
+      "kind": "Tool",
+      "title": "Lex playground",
+      "text": "Write a legal rule as code and read it back in plain words, in your browser.",
+      "link": "Open the playground",
+      "path": "lex/playground",
+      "icon": "code"
+    }
+  ]
 }

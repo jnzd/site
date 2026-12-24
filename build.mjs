@@ -80,6 +80,7 @@ function renderThesis(entry) {
     entry.pdf && `<a class="button primary" href="${esc(entry.pdf)}" title="The thesis as submitted (PDF)">${icon('pdf')}Read the PDF</a>`,
     pub && `<a class="button" href="${esc(pub.url)}" title="${esc(pub.title)} (${esc(pub.venue)}), opens the publisher's page">${icon('external')}${esc(pub.label)}</a>`,
     entry.code && `<a class="button" href="${esc(entry.code)}" title="Source code">${icon('code')}Source</a>`,
+    entry.playground && `<a class="button" href="${esc(rel(entry.path, entry.playground))}" title="Write Lex and read it back, in your browser">${icon('code')}Lex playground</a>`,
     // Every talk, by its short name, in the order entry.json lists them.
     ...(entry.talks || []).map((t) => `<a class="button" href="${esc(rel(entry.path, t.path))}" title="Talk: ${esc(t.title)}">${icon('talk')}${esc(t.short || t.title)}</a>`),
   ].filter(Boolean).join('');

@@ -1,101 +1,126 @@
-/* Lex playground. Fonts and colours (--bg, --text, --accent, --tok-*, ...)
-   come from theme.css, the site's own theme, so light/dark and the toggle
-   work as on the rest of the site. */
+/* Lex playground. Fonts and colours (--bg, --text, --accent, --sand, ...) come
+   from theme.css, the site's own theme, so light/dark and the toggle work as
+   on the rest of the site.
+
+   One opinion per screen: the rule on the left, its reading on the right.
+   It compiles as you type. Few controls, thin and round, as on the site. */
 * { box-sizing: border-box; }
-:root { --lint-error: var(--accent); --lint-warning: #c98a00; }
-[data-theme="dark"] { --lint-warning: #e0b04a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lint-warning: #e0b04a; } }
 [hidden] { display: none !important; }
+:root {
+  /* Code colours: the site's warm palette, sparingly. Keywords in sand,
+     names in full white (black), time and logic in the accent, constants in
+     gold; strings and comments step back. Used by the editor, the formula,
+     the reference and the reading. */
+  --code-kw: var(--sand);
+  --code-name: var(--strong);
+  --code-op: var(--accent);
+  --code-num: var(--warm-gold);
+  --code-str: color-mix(in srgb, var(--text) 62%, var(--bg));
+  --code-com: color-mix(in srgb, var(--text) 42%, var(--bg));
+  --code-plain: var(--text);
+  --lint-error: var(--accent); --lint-warning: var(--warm-gold);
+}
 body {
   margin: 0; background: var(--bg); color: var(--text);
   font: 400 1rem/1.6 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: .2em; }
+a { color: var(--sand); text-decoration: none; }
+a:hover { color: var(--accent); }
 code, kbd { font: .88em var(--mono); }
-kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 .3em; }
 
-/* ---- Header (the site's nav bar) ---- */
+/* ---- The site's nav bar ---- */
 .site-nav {
   height: 3.25rem; padding: 0 1.5rem; font-size: .85rem; flex: none;
   display: flex; align-items: center; gap: .6rem; border-bottom: 1px solid var(--line);
 }
 .site-nav .site-name { color: var(--muted); font-weight: 600; letter-spacing: .01em; }
-.site-nav .site-name:hover { color: var(--accent); text-decoration: none; }
+.site-nav .site-name:hover { color: var(--accent); }
 .site-nav .crumb { color: var(--faint); }
 .site-nav .crumb::before { content: "/"; margin-right: .6rem; }
 .theme-toggle {
-  margin-left: auto; display: inline-flex; align-items: center; gap: .4rem;
-  font: .72rem var(--mono); color: var(--muted); background: none;
-  border: 1px solid var(--line); border-radius: 999px; padding: .25rem .7rem; cursor: pointer;
+  margin-left: auto; display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0;
+  color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 50%; cursor: pointer;
 }
+.theme-toggle span { display: none; }
 .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
-.theme-toggle svg { width: .9rem; height: .9rem; }
+.theme-toggle svg { width: .85rem; height: .85rem; }
 
-.intro { padding: 1.75rem 1.5rem .5rem; max-width: 52rem; flex: none; }
-.intro h1 { font-size: 1.9rem; line-height: 1.1; letter-spacing: -.02em; font-weight: 600; color: var(--strong); margin: 0 0 .6rem; }
-.intro p { color: var(--muted); margin: 0; font-size: .92rem; text-wrap: pretty; }
+/* ---- Title and examples ---- */
+.intro { padding: 2.25rem 1.5rem 0; }
+/* On very wide screens the page stops growing; the rest is margin. */
+.intro, .examples, .workbench, .site-footer { max-width: 1680px; margin-inline: auto; }
+.intro h1 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -.015em; font-weight: 400; color: var(--strong); margin: 0 0 .3rem; }
+.intro p { color: var(--muted); margin: 0; font-size: .95rem; }
 
-/* ---- Editor and output side by side ---- */
+/* The examples: words in a row, each after a ring (the site's mark); the
+   open one has its ring filled. */
+.examples { display: flex; gap: .2rem 1.4rem; padding: 1.1rem 1.5rem .9rem; overflow-x: auto; scrollbar-width: none; }
+.example {
+  position: relative; display: inline-flex; align-items: center; gap: .5rem; flex: none;
+  padding: .2rem 0; border: 0; background: none; font: .92rem var(--sans); color: var(--muted); cursor: pointer;
+}
+.example::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--faint); box-sizing: border-box; transition: border-color .15s, background .15s; }
+.example:hover { color: var(--strong); }
+.example:hover::before { border-color: var(--accent); }
+.example.current { color: var(--strong); }
+.example.current::before { border-color: var(--sand); background: var(--sand); }
+.example .edited { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); margin-left: -.25rem; align-self: flex-start; margin-top: .3rem; }
+.example:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+
+/* ---- Workbench: source left, the chosen view right ---- */
 .workbench {
-  /* Editor and MFOTL fill most of the window; Lexdoc follows below. */
-  height: max(34rem, calc(100vh - 6rem)); height: max(34rem, calc(100dvh - 6rem));
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem;
-  padding: 1rem 1.5rem 1.25rem;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  gap: 0 1.25rem; padding: 0 1.5rem 1.5rem;
+  height: max(32rem, calc(100vh - 12rem)); height: max(32rem, calc(100dvh - 12rem));
 }
-.pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.bar { display: flex; gap: .5rem 1rem; align-items: center; flex-wrap: wrap; font-size: .82rem; margin-bottom: .6rem; min-height: 2.1rem; }
-.field { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
-select {
-  font: inherit; color: var(--text); background: var(--panel);
-  border: 1px solid var(--line); border-radius: 999px; padding: .28rem 1.7rem .28rem .75rem;
-  appearance: none; cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: right .85rem center, right .6rem center; background-size: .25rem .25rem; background-repeat: no-repeat;
-}
-select:hover, select:focus-visible { border-color: var(--accent); outline: none; }
-.button {
-  display: inline-flex; align-items: center; font: 600 .85rem var(--sans);
-  padding: .35rem 1rem; border-radius: 999px; border: 1px solid var(--line);
-  color: var(--strong); background: none; cursor: pointer;
-}
-.button .icon { width: 1em; height: 1em; margin-right: .35em; }
-.button.primary { background: var(--strong); border-color: var(--strong); color: var(--bg); margin-left: auto; }
-.button.primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
-.button:disabled { opacity: .45; cursor: default; }
+.pane { min-width: 0; min-height: 0; background: var(--panel); }
+#source-pane { grid-column: 1; grid-row: 1 / 3; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; }
+.views { grid-column: 2; grid-row: 1; background: var(--panel); border-radius: 10px 10px 0 0; }
+#lexdoc, #output-pane { grid-column: 2; grid-row: 2; border-radius: 0 0 10px 10px; overflow: hidden; display: flex; flex-direction: column; }
+.off-view { display: none !important; }
 
-.frame {
-  flex: 1; min-height: 0; display: flex; flex-direction: column;
-  background: var(--panel); border-radius: 8px; overflow: hidden;
+/* Bars on top of both sides: tabs, thin, the current one underlined. */
+.tabs-row, .views {
+  display: flex; align-items: center; min-height: 2.6rem; padding: 0 .5rem 0 .4rem;
+  border-bottom: 1px solid var(--line); flex: none;
 }
-.tabs-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); flex: none; }
-.tabs { display: flex; gap: 0; flex: 1; min-width: 0; overflow-x: auto; }
-.vim-toggle { display: inline-flex; align-items: center; gap: .35rem; padding: 0 .9rem; font: .72rem var(--mono); color: var(--muted); cursor: pointer; white-space: nowrap; }
-.vim-toggle:hover { color: var(--text); }
-.vim-toggle input { accent-color: var(--accent); margin: 0; }
-.tabs button {
-  font: .75rem var(--mono); color: var(--muted); background: none; border: 0;
-  border-bottom: 2px solid transparent; padding: .5rem .9rem .4rem; cursor: pointer; white-space: nowrap;
+.tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
+.tabs .tab { display: inline-flex; align-items: center; }
+.tabs button:not(.icon-button), .views a {
+  align-self: stretch; display: inline-flex; align-items: center; gap: .35em;
+  font: .82rem var(--sans); color: var(--muted); background: none; border: 0; padding: 0 .65rem;
+  box-shadow: inset 0 -2px 0 transparent; cursor: pointer; white-space: nowrap; text-decoration: none;
 }
-.tabs button:hover { color: var(--text); }
-.tabs button.active { color: var(--strong); border-bottom-color: var(--accent); }
-.tabs button .main { color: var(--faint); margin-left: .35em; }
-.tabs .tab { display: inline-flex; align-items: center; border-bottom: 2px solid transparent; }
-.tabs .tab.active { border-bottom-color: var(--accent); }
-.tabs .tab button:not(.icon-button) { border-bottom: 0; }
-.tabs .tab .icon-button { width: 1.5rem; height: 1.5rem; margin: 0 .3rem 0 -.5rem; }
-.tabs .add-file { align-self: center; width: 1.6rem; height: 1.6rem; margin-left: .2rem; flex: none; }
-.icon-button.labelled { width: auto; padding: 0 .7rem 0 .55rem; gap: .35rem; display: inline-flex; font: .78rem var(--sans); }
-.bar #reset { margin-left: .1rem; }
-.bar #share { margin-left: .1rem; }
+.tabs button:not(.icon-button):hover, .views a:hover { color: var(--strong); }
+.tabs .tab.active button:not(.icon-button), .views a.current { color: var(--strong); box-shadow: inset 0 -2px 0 var(--accent); }
+.tabs button .main { display: none; }
+.tabs .tab .icon-button { width: 1.5rem; height: 1.5rem; border: 0; margin-left: -.35rem; }
+.tabs .add-file { align-self: center; width: 1.5rem; height: 1.5rem; margin-left: .25rem; border: 0; }
+.phone-only { display: none !important; }
+
+.tools { display: flex; align-items: center; gap: .35rem; padding-left: .5rem; }
+.icon-button {
+  display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; flex: none;
+  border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
+}
+.icon-button:hover, .icon-button:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+.icon-button svg { width: .9rem; height: .9rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.icon-button.done { color: var(--sand); border-color: var(--sand); }
+.vim {
+  height: 1.75rem; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 999px; background: none;
+  font: .72rem var(--mono); color: var(--faint); cursor: pointer;
+}
+.vim:hover { color: var(--accent); border-color: var(--accent); }
+.vim[aria-pressed="true"] { color: var(--sand); border-color: color-mix(in srgb, var(--sand) 60%, transparent); }
 /* "Link copied", "Copied" */
-.icon-button[data-flash] { position: relative; }
-.icon-button[data-flash]::after {
-  content: attr(data-flash); position: absolute; top: calc(100% + .3rem); left: 50%; transform: translateX(-50%);
-  font: .72rem var(--sans); white-space: nowrap; padding: .15rem .45rem; border-radius: 4px;
+[data-flash] { position: relative; }
+[data-flash]::after {
+  content: attr(data-flash); position: absolute; top: calc(100% + .35rem); left: 50%; transform: translateX(-50%);
+  font: .72rem var(--sans); white-space: nowrap; padding: .15rem .5rem; border-radius: 999px;
   background: var(--strong); color: var(--bg); pointer-events: none; z-index: 30;
 }
+
 /* The menu of a file: make main, rename, remove; and the name form. */
 .file-menu {
   position: absolute; z-index: 40; min-width: 12rem; padding: .3rem; display: flex; flex-direction: column;
@@ -110,190 +135,54 @@ select:hover, select:focus-visible { border-color: var(--accent); outline: none;
 .name-form .button.primary { margin: 0; }
 .name-form .hint { grid-column: 1 / -1; margin: 0; font-size: .75rem; line-height: 1.4; color: var(--muted); }
 .name-form .hint.bad { color: var(--accent); }
-.source { flex: 1; min-height: 0; }
-.doc-tools { display: flex; align-items: center; gap: .15rem; padding: 0 .4rem; }
-.doc-tools select { font-size: .75rem; padding: .18rem 1.6rem .18rem .65rem; background-color: transparent; margin-right: .25rem; }
-.icon-button { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
-.icon-button:hover, .icon-button:focus-visible { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); outline: none; }
-.icon-button svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
-.warnings {
-  margin: 0 0 .6rem; padding: .5rem .8rem .5rem 2rem; flex: none; position: relative;
-  font-size: .8rem; line-height: 1.45; color: var(--text); max-height: 7rem; overflow: auto;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+.source { flex: 1; min-height: 0; }
+
+/* Status, at the end of the views bar: a ring when it compiled (its time on
+   hover), the number of errors in the accent, a turning ring while Lex runs. */
+.status { margin-left: auto; padding: 0 .4rem; font: .75rem var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid transparent; }
+.status.ok::before { border-color: var(--sand); }
+.status.bad { color: var(--accent); cursor: pointer; }
+.status.bad::before { background: var(--accent); border-color: var(--accent); }
+.status.running::before { width: 10px; height: 10px; border-color: var(--line); border-top-color: var(--sand); animation: lex-spin .8s linear infinite; }
+@keyframes lex-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .status.running::before { animation-duration: 2.4s; } }
+body.running #output, body.running #doc { opacity: .5; transition: opacity .2s; }
+
+/* ---- Right side ---- */
+iframe { flex: 1; width: 100%; border: 0; background: var(--panel); }
+.doc-empty { margin: 0; padding: 1.25rem 1.25rem; color: var(--muted); font-size: .9rem; }
+pre#output {
+  flex: 1; margin: 0; padding: 1rem 1.25rem; overflow: auto; overscroll-behavior: none;
+  font: .8rem/1.65 var(--mono); white-space: pre; tab-size: 4; color: var(--code-plain);
 }
-.warnings::before { content: "!"; position: absolute; left: .75rem; top: .45rem; font-weight: 600; color: var(--accent); }
-.problems { list-style: none; margin: 0; padding: 0; font: .8rem/1.5 var(--sans); white-space: normal; }
-.problems li + li { margin-top: .35rem; }
-pre .problems li { padding-left: .9rem; position: relative; }
-pre .problems li::before { content: ""; position: absolute; left: 0; top: .5em; width: .45rem; height: .45rem; border-radius: 50%; background: var(--lint-error); }
+pre.error, .stack-pre.error { white-space: normal; }
+.warnings {
+  margin: .75rem 1rem 0; padding: .45rem .8rem; flex: none; max-height: 7rem; overflow: auto;
+  font-size: .8rem; line-height: 1.45; border-left: 2px solid var(--warm-gold); background: color-mix(in srgb, var(--warm-gold) 7%, transparent);
+}
+.problems { list-style: none; margin: 0; padding: 0; font: .85rem/1.5 var(--sans); }
+.problems li + li { margin-top: .6rem; }
+pre .problems li, .stack-pre .problems li { padding-left: 1rem; position: relative; }
+pre .problems li::before, .stack-pre .problems li::before { content: ""; position: absolute; left: 0; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--lint-error); }
 .problems .where {
-  font: .76rem var(--mono); color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer;
+  font: .78rem var(--mono); color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer;
   text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: .2em;
 }
-.problems .where:hover { text-decoration-color: var(--accent); }
-pre#output, details, .tabs { overscroll-behavior: none; }
-/* The keyboard shortcut means nothing without a keyboard. */
-@media (hover: none) and (pointer: coarse) { .shortcut { display: none; } }
-/* The formula is laid out to the pane's width (formatMfotl); what is longer
-   still (a long string) scrolls sideways rather than wrapping. */
-pre#output {
-  flex: 1; margin: 0; padding: .75rem 1rem; overflow: auto;
-  font: .8rem/1.55 var(--mono); white-space: pre; tab-size: 4;
-}
-pre#output.error { color: var(--text); }
-pre#output .err { color: var(--accent); }
-pre#output .note { color: var(--tok-com); }
-iframe { flex: 1; border: 0; background: white; }
-.status { color: var(--muted); font-variant-numeric: tabular-nums; }
-.status.stale { color: var(--text); }
-.status.ok::before, .status.bad::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin-right: .45rem; vertical-align: .05rem; background: var(--tok-op); }
-.status.bad::before { background: var(--accent); }
 
-details { margin-top: .75rem; font-size: .82rem; max-height: 40%; overflow: auto; flex: none; }
-details summary { cursor: pointer; color: var(--muted); }
-details summary:hover { color: var(--accent); }
-details pre { font: .72rem/1.5 var(--mono); background: var(--panel); border-radius: 6px; padding: .6rem .8rem; margin: .5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Code colours in the formula, the verdict and the reference. */
+.tok-kw { color: var(--code-kw); }
+.tok-op { color: var(--code-op); }
+.tok-fn { color: var(--code-name); }
+.tok-str { color: var(--code-str); }
+.tok-com { color: var(--code-com); }
+.tok-ok { color: var(--sand); }
+.tok-bad { color: var(--accent); }
 
-.icon-button.done { color: var(--tok-op); }
-
-/* Code colours, as in the listings on the thesis pages. */
-.tok-kw { color: var(--tok-kw); font-weight: 600; }
-.tok-op { color: var(--tok-op); font-weight: 600; }
-.tok-fn { color: var(--tok-fn); }
-.tok-str { color: var(--tok-str); }
-.tok-com { color: var(--tok-com); }
-
-.site-footer { border-top: 1px solid var(--line); padding: .9rem 1.5rem;
-  display: flex; flex-wrap: wrap; gap: .3rem 2rem; justify-content: space-between;
-  font-size: .75rem; color: var(--muted);
-}
-.site-footer a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: .2em; }
+.site-footer { padding: 0 1.5rem 1.5rem; font-size: .75rem; color: var(--faint); }
+.site-footer a { color: var(--muted); }
 .site-footer a:hover { color: var(--accent); }
-
-.pane-title { font: .75rem var(--mono); color: var(--strong); padding: .5rem .9rem .4rem; border-bottom: 2px solid var(--accent); white-space: nowrap; }
-.lexdoc-section { padding: 0 1.5rem 1.5rem; }
-.lexdoc-section .frame { height: max(30rem, calc(100vh - 5rem)); height: max(30rem, calc(100dvh - 5rem)); }
-.doc-empty { margin: 0; padding: 1.25rem 1rem; color: var(--muted); font-size: .85rem; }
-.doc-tools { margin-left: auto; }
-@media (max-width: 860px) {
-  .workbench { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .pane .frame { height: 75vh; height: 75dvh; flex: none; }
-  .lexdoc-section .frame { height: 80vh; height: 80dvh; }
-  .button.primary { margin-left: 0; }
-}
-
-/* While Lex runs: a spinner in the status line and a bar sliding along the
-   top of the output. Lex blocks the page's thread, so both animate only
-   transform, which the browser runs off that thread. */
-.status.running::before {
-  content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .5rem; vertical-align: -.08rem;
-  border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
-  animation: lex-spin .8s linear infinite;
-}
-.pane.output .frame { position: relative; }
-body.running .pane.output .frame::before {
-  content: ""; position: absolute; top: 0; left: 0; width: 35%; height: 2px; z-index: 1;
-  background: var(--accent); border-radius: 2px;
-  animation: lex-slide 1.2s ease-in-out infinite;
-}
-body.running pre#output, body.running .stack-pre { opacity: .45; transition: opacity .2s; }
-body.running #run { cursor: progress; }
-@keyframes lex-spin { to { transform: rotate(360deg); } }
-@keyframes lex-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
-@media (prefers-reduced-motion: reduce) {
-  .status.running::before { animation-duration: 2.4s; }
-  body.running .pane.output .frame::before { animation: none; width: 100%; opacity: .6; }
-}
-
-/* The Run button spins while Lex runs, wherever it is on screen. */
-body.running .button.primary .icon { display: none; }
-body.running .button.primary::before {
-  content: ""; width: .8em; height: .8em; margin-right: .4em; border-radius: 50%;
-  border: 2px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor;
-  animation: lex-spin .8s linear infinite;
-}
-
-/* ---- Phones: section bar ---- */
-.jump { display: none; }
-/* ---- Phones: one section at a time --------------------------------------
-   Tabs for Source, Output and Lexdoc stay on top; a round Run button at the
-   bottom. Nothing scrolls inside the page except sideways (long lines): the
-   panes run edge to edge and grow with their content, and each section
-   lists its files one after another under headers that stick below the
-   tabs (the "stack"), each foldable. */
-.jump, .stack { display: none; }
-@media (max-width: 860px) {
-  .jump {
-    display: flex; align-items: center; position: sticky; top: 0; z-index: 10;
-    padding: 0 .5rem; background: var(--bg); border-bottom: 1px solid var(--line);
-  }
-  .jump a {
-    flex: 1; position: relative; text-align: center; font: .78rem var(--mono); color: var(--muted);
-    padding: .8rem .5rem .7rem; border-bottom: 2px solid transparent; text-decoration: none; white-space: nowrap;
-  }
-  .jump a:hover { text-decoration: none; color: var(--text); }
-  .jump a.current { color: var(--strong); border-bottom-color: var(--accent); }
-  .jump-state { position: absolute; top: .6rem; right: calc(50% - 2.6rem); width: .4rem; height: .4rem; border-radius: 50%; }
-  .jump a.fresh .jump-state { background: var(--accent); }
-  body.running .jump a[data-for="output-pane"] .jump-state {
-    width: .55rem; height: .55rem; top: .55rem; background: none;
-    border: 1.5px solid var(--line); border-top-color: var(--accent); animation: lex-spin .8s linear infinite;
-  }
-  #run-mini {
-    position: fixed; right: 1.1rem; bottom: calc(1.1rem + env(safe-area-inset-bottom)); z-index: 12; margin: 0;
-    width: 3.6rem; height: 3.6rem; border-radius: 50%; padding: 0; justify-content: center; font-size: 0;
-    box-shadow: 0 6px 18px rgb(0 0 0 / .3);
-  }
-  #run-mini .icon { width: 1.3rem; height: 1.3rem; margin: 0; }
-  body.running #run-mini::before { width: 1.3rem; height: 1.3rem; margin: 0; }
-  .site-footer { padding-bottom: 5.5rem; }
-  .pane.editor #run, .shortcut { display: none; }
-  .intro { padding-bottom: .25rem; }
-
-  .off-view { display: none !important; }
-  .workbench { padding: .75rem 0 0; gap: 0; }
-  .workbench:not(:has(> .pane:not(.off-view))) { display: none; }
-  .lexdoc-section { padding: 1rem 0 0; }
-  body:not(:has(#source-pane:not(.off-view))) .intro { display: none; }
-  .pane > .bar, #warnings, details { margin-left: 1rem; margin-right: 1rem; }
-  .frame { border-radius: 0; overflow: visible; } /* visible, so the sticky headers can stick */
-  .pane .frame, #output-pane .frame, .lexdoc-section .frame { height: auto !important; min-height: 0; flex: none; }
-  #doc { flex: none; min-height: 60dvh; }
-
-  #tabs, #out-tabs, #source, pre#output, #out-tools { display: none !important; }
-  .stack { display: block !important; }
-  .tabs-row { justify-content: flex-end; }
-  #output-pane .tabs-row { display: none; }
-  .stack-file + .stack-file { border-top: 1px solid var(--line); }
-  .stack-head {
-    position: sticky; top: 2.85rem; z-index: 5; display: flex; align-items: center; gap: .2rem; margin: 0;
-    padding: .55rem .5rem .55rem .7rem; font: 600 .76rem var(--mono); color: var(--strong);
-    background: color-mix(in srgb, var(--panel) 92%, var(--text) 8%); border-bottom: 1px solid var(--line);
-  }
-  .stack-head .fold { all: unset; cursor: pointer; display: flex; align-items: center; gap: .35rem; margin-right: auto; min-height: 2rem; -webkit-tap-highlight-color: transparent; }
-  .stack-head .fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-  .stack-head .fold svg { width: .9rem; height: .9rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--faint); transform: rotate(90deg); transition: transform .15s; }
-  .stack-file.folded .fold svg { transform: none; }
-  .stack-file.folded > :not(.stack-head) { display: none; }
-  .stack-head .main { color: var(--faint); font-weight: 400; margin-left: .1em; }
-  .stack-ed .cm-editor { height: auto !important; min-height: 30dvh; }
-  /* The editor only scrolls sideways; a vertical swipe on it moves the page
-     (so no overscroll-behavior: none, which stops the hand-off). */
-  .stack-ed .cm-scroller { overflow-y: visible; overflow-x: auto; overscroll-behavior: auto; overscroll-behavior-x: none; touch-action: pan-x pan-y; }
-  .stack-pre { margin: 0; padding: .75rem 1rem; font: .8rem/1.55 var(--mono); white-space: pre; overflow-x: auto; overscroll-behavior-x: none; }
-  .stack-pre.error { white-space: normal; }
-  .stack-add { padding: .75rem 1rem; border-top: 1px solid var(--line); }
-  .stack-add .button { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; }
-  .stack-add svg { width: .9rem; height: .9rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-  .pane.editor .bar { flex-wrap: nowrap; gap: .25rem; }
-  .pane.editor .bar .field { flex: 1; min-width: 0; }
-  .pane.editor .bar .field > span { display: none; }
-  .pane.editor .bar select { flex: 1; min-width: 0; width: 100%; }
-  .icon-button.labelled span { display: none; }
-  .icon-button.labelled { width: 1.9rem; padding: 0; }
-}
 
 /* ---- Reference: a side sheet on wide screens, the whole screen on phones. */
 dialog.ref { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(34rem, 100vw); height: 100dvh; max-height: none; max-width: none;
@@ -302,13 +191,13 @@ dialog.ref { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(34rem, 10
 dialog.ref[open] { display: flex; }
 dialog.ref::backdrop { background: rgb(0 0 0 / .18); }
 .ref-head { display: flex; align-items: center; gap: .6rem; padding: .8rem 1rem .8rem 1.25rem; border-bottom: 1px solid var(--line); }
-.ref-head h2 { margin: 0; font-size: 1rem; white-space: nowrap; }
+.ref-head h2 { margin: 0; font-size: 1rem; font-weight: 400; color: var(--strong); white-space: nowrap; }
 .ref-head input { flex: 1; min-width: 0; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: .85rem var(--sans); }
 .ref-head input:focus { outline: none; border-color: var(--accent); }
 .ref-body { flex: 1; overflow-y: auto; padding: .4rem 1.25rem 2rem; overscroll-behavior: contain; }
 .ref-body section { padding: .9rem 0 1rem; border-bottom: 1px solid var(--line); scroll-margin-top: .5rem; }
 .ref-body section:last-of-type { border-bottom: 0; }
-.ref-body h3 { margin: 0 0 .35rem; font-size: .95rem; }
+.ref-body h3 { margin: 0 0 .35rem; font-size: .95rem; font-weight: 400; color: var(--strong); }
 .ref-body p { margin: 0 0 .6rem; font-size: .85rem; line-height: 1.55; color: var(--muted); }
 .ref-body p code { font-size: .8em; color: var(--text); }
 .ref-body .ref-code { position: relative; }
@@ -324,14 +213,56 @@ dialog.ref::backdrop { background: rgb(0 0 0 / .18); }
   .ref-body { padding: .2rem 1rem 3rem; }
 }
 
-/* The editor's bar stays on one line: the example's name gives way first,
-   then the labels of Share and Reference. */
-.pane.editor .bar { flex-wrap: nowrap; }
-.pane.editor .bar .field { flex: 0 1 auto; min-width: 0; }
-.pane.editor .bar select { min-width: 8rem; max-width: 100%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-.pane.editor .bar > * { flex-shrink: 0; }
-.pane.editor .bar > .field { flex-shrink: 1; }
-@media (max-width: 1280px) {
-  .pane.editor .icon-button.labelled span { display: none; }
-  .pane.editor .icon-button.labelled { width: 1.9rem; padding: 0; justify-content: center; }
+
+/* ---- Phones: one section at a time --------------------------------------
+   The tabs (Source, Reading, Formula) stay on top. Nothing scrolls inside the
+   page except sideways (long lines): sections run edge to edge and grow with
+   their content; the source lists its files one after another. */
+.stack { display: none; }
+@media (max-width: 860px) {
+  .intro { padding: 1.5rem 1rem 0; }
+  .intro h1 { font-size: 1.4rem; }
+  .examples { padding: .9rem 1rem .8rem; gap: .3rem .9rem; flex-wrap: wrap; }
+  .example { gap: .4rem; font-size: .9rem; }
+  .workbench { display: flex; flex-direction: column; height: auto; padding: 0; }
+  .views { order: -1; }
+  .pane, .views { border-radius: 0 !important; }
+  .views { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 0 .5rem; }
+  .views a { flex: 1; justify-content: center; padding: 0 .3rem; min-height: 2.85rem; }
+  .phone-only { display: inline-flex !important; }
+  .status { flex: none; padding: 0 .3rem 0 .5rem; }
+  .status:not(.bad) { font-size: 0; gap: 0; }
+  #source-pane, #lexdoc, #output-pane { display: block; overflow: visible; }
+  #lexdoc, #output-pane { min-height: 60dvh; }
+  #doc { display: block; min-height: 60dvh; }
+  #tabs, #source, pre#output { display: none !important; }
+  .stack { display: block !important; }
+  .tabs-row { justify-content: flex-end; border-bottom: 0; }
+  .stack-file + .stack-file { border-top: 1px solid var(--line); }
+  .stack-head {
+    position: sticky; top: 2.85rem; z-index: 5; display: flex; align-items: center; gap: .2rem; margin: 0;
+    padding: .45rem .5rem .45rem .9rem; font: 400 .8rem var(--sans); color: var(--strong);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .stack-head .fold { all: unset; cursor: pointer; display: flex; align-items: center; gap: .4rem; margin-right: auto; min-height: 2rem; -webkit-tap-highlight-color: transparent; }
+  .stack-head .fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .stack-head .fold svg { width: .85rem; height: .85rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--faint); transform: rotate(90deg); transition: transform .15s; }
+  .stack-file.folded .fold svg { transform: none; }
+  .stack-file.folded > :not(.stack-head) { display: none; }
+  .stack-head .main { display: none; }
+  .stack-head .icon-button { border: 0; }
+  .stack-ed .cm-editor { height: auto !important; min-height: 30dvh; }
+  /* The editor only scrolls sideways; a vertical swipe on it moves the page. */
+  .stack-ed .cm-scroller { overflow-y: visible; overflow-x: auto; overscroll-behavior: auto; overscroll-behavior-x: none; touch-action: pan-x pan-y; }
+  .stack-pre { margin: 0; padding: 1rem; font: .8rem/1.6 var(--mono); white-space: pre; overflow-x: auto; overscroll-behavior-x: none; }
+  .stack-add { padding: .75rem 1rem; border-top: 1px solid var(--line); }
+  .stack-add .button { display: inline-flex; align-items: center; gap: .4rem; font: .82rem var(--sans); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: .3rem .8rem; }
+  .stack-add svg { width: .85rem; height: .85rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .warnings { margin: .75rem 1rem 0; }
+  .site-footer { padding-top: 1.5rem; }
 }
+
+/* Buttons in the file menu's name form. */
+.button { display: inline-flex; align-items: center; font: 600 .82rem var(--sans); padding: .3rem .9rem; border-radius: 999px; border: 1px solid var(--line); color: var(--strong); background: none; cursor: pointer; }
+.button.primary { background: var(--strong); border-color: var(--strong); color: var(--bg); }
+.button.primary:hover { background: var(--accent); border-color: var(--accent); }

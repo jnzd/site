@@ -119,11 +119,15 @@ html:not(.js) :is(.side, .lead, .key, .days, .plot, .tap, .under, .poster > canv
 .work-year { font-weight: 600; font-size: 1.15rem; line-height: 1.2; color: var(--strong); font-variant-numeric: tabular-nums; }
 .work-kind { padding-top: .3rem !important; }
 .work h3 { font-size: clamp(1.3rem, 5.6vw, 1.6rem); line-height: 1.2; letter-spacing: -.012em; font-weight: 400; color: var(--strong); padding: .2rem 0 .5rem; hyphens: manual; text-wrap: balance; }
-.work h3 a:hover { color: var(--accent); text-decoration: none; }
+.work h3 a { display: inline-block; padding: .65rem 0; margin: -.65rem 0; }
+.work h3 a > span { white-space: nowrap; }
+.work h3 .icon { width: .72em; height: .72em; margin-left: .4em; vertical-align: -.04em; color: var(--sand); }
+.work h3 a:hover, .work h3 a:hover .icon { color: var(--accent); text-decoration: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .work h3 .icon { transition: transform .15s; }
+  .work h3 a:hover .icon { transform: translateX(.15em); }
+}
 .work-text { color: var(--muted); text-wrap: pretty; }
-.work-link { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; color: var(--strong) !important; font-weight: 600; }
-.work-link .icon { width: 1.15em; height: 1.15em; margin: 0; } .work-link .icon + .icon, .work-link .icon:last-child:not(:first-child) { width: .85em; height: .85em; }
-.work-link:hover { color: var(--accent) !important; text-decoration: none; }
 
 @media (min-width: 60rem) {
   .works { padding-top: 3.5rem; }

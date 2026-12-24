@@ -254,15 +254,14 @@ function hoverHelp(getText, onHelp, onDoc, fileName) {
 
 // Safari on iPad sends one keydown for a held key, with no repeats (WebKit
 // does this for hardware keyboards), so holding j in vim's normal mode moves
-// one line. Where that happens, a held key is replayed into vim until keyup,
-// at about the system's default pace. Insert mode is left to the browser.
-// A key the browser repeats itself (iPad does for keys with no accents, like j)
-// is left to the browser from then on; the others are still replayed.
+// one line, or repeats some keys and not others. So there a held key is
+// replayed into vim until it is let go. Insert mode is left to the browser.
 // ?keyrepeat=1 turns it on anywhere, for testing.
 const ARROWS = { ArrowUp: '<Up>', ArrowDown: '<Down>', ArrowLeft: '<Left>', ArrowRight: '<Right>' };
 const appleTouch = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const replayKeys = appleTouch || /[?&]keyrepeat=1/.test(location.search);
-const nativeRepeat = new Set();
+// The pace of the iPad's own key repeat (as its key log showed): 0.4 s, then 10 a second.
+const REPEAT_AFTER = 400, REPEAT_EVERY = 100;
 // ?keylog=1 shows what the browser sends (keys, focus, vim's mode, the replay
 // timer) in a box at the bottom, with a Copy button, to debug this on a device.
 const keylog = /[?&]keylog=1/.test(location.search) ? (() => {
@@ -290,30 +289,40 @@ const keylog = /[?&]keylog=1/.test(location.search) ? (() => {
 })() : () => {};
 
 function heldKeys() {
-  let timer = null;
-  let fired = 0;
-  const stop = (why = '') => { if (timer) keylog(`  replay stop ${why} after ${fired}`); clearTimeout(timer); clearInterval(timer); timer = null; };
+  let timer = null, held = null, fired = 0;
+  const stop = (why = '') => { if (timer) keylog(`  replay stop ${why} after ${fired}`); clearTimeout(timer); clearInterval(timer); timer = null; held = null; };
   addEventListener('blur', () => stop('window blur'));
   document.addEventListener('visibilitychange', () => stop('hidden'));
+  const outsideInsert = (view) => { const st = getCM(view)?.state.vim; return st && !st.insertMode; };
   return Prec.highest(EditorView.domEventHandlers({
     keydown(e, view) {
-      stop('keydown');
-      if (e.repeat) { if (!nativeRepeat.has(e.key)) keylog(`  native repeat seen for ${e.key}`); nativeRepeat.add(e.key); return false; }
-      if (!replayKeys || nativeRepeat.has(e.key) || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
+      if (!replayKeys) return false;
+      // The browser's own repeats are dropped outside insert mode: iPad sends
+      // them for some keys and not others, and not after insert mode, so every
+      // held key repeats on the timer below instead, at one pace.
+      if (e.repeat) {
+        if (!outsideInsert(view)) return false;
+        e.preventDefault();
+        return true;
+      }
+      stop('keydown ' + e.key);
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
       const key = e.key.length === 1 ? e.key : ARROWS[e.key];
       const cm = getCM(view);
-      if (!key || !cm?.state.vim || cm.state.vim.insertMode) return false;
-      keylog(`  replay armed ${key} mode=${cm.state.vim.mode}`); fired = 0;
+      if (!key || !outsideInsert(view)) return false;
+      keylog(`  replay armed ${key} mode=${cm.state.vim.mode}`);
+      held = e.key; fired = 0;
       timer = setTimeout(() => {
         timer = setInterval(() => {
-          const st = cm.state.vim;
-          if (nativeRepeat.has(e.key) || !st || st.insertMode || !view.hasFocus) return stop(`(native=${nativeRepeat.has(e.key)} insert=${st?.insertMode} focus=${view.hasFocus})`);
+          if (!outsideInsert(view) || !view.hasFocus) return stop('(insert or blur)');
           fired++; Vim.handleKey(cm, key, 'user');
-        }, 50);
-      }, 450);
+        }, REPEAT_EVERY);
+      }, REPEAT_AFTER);
       return false;
     },
-    keyup: (e) => { stop('keyup ' + e.key); return false; },
+    // Only letting go of the held key stops it (a key pressed before is often
+    // let go after the next one is down). Shift may change j into J.
+    keyup: (e) => { if (held !== null && e.key.toLowerCase() === held.toLowerCase()) stop('keyup ' + e.key); return false; },
     blur: () => { stop('blur'); return false; },
   }));
 }

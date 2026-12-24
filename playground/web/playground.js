@@ -537,15 +537,28 @@ const withTheme = (html) => {
   const theme = document.documentElement.dataset.theme;
   return html.replace('<html lang="en">', `<html lang="en"${theme ? ` data-theme="${theme}"` : ''}>`);
 };
-function renderDoc() {
+// The frame's styles and scripts go in as text, not as links: a srcdoc frame
+// resolves links against the page's address, and where that address stops
+// serving them (a host with expiring file links), the reading lost all its
+// styles on the next run.
+let docAssets = null;
+const loadDocAssets = () => docAssets ||= (async () => {
+  const text = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.text(); };
+  const [bootstrap, jquery, tap, ...css] = await Promise.all(['vendor/bootstrap.min.css', 'vendor/jquery.min.js', 'lexdoc/tap.js', ...DOC_CSS].map(text));
+  const script = (js) => `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`;
+  return { bootstrap: `<style>${bootstrap}</style>`, jquery: script(jquery), tap: script(tap), css: css.map((c) => `<style>${c}</style>`).join('') };
+})().catch((e) => { docAssets = null; throw e; });
+async function renderDoc() {
   if (lastDoc === null) return;
+  const doc = lastDoc, a = await loadDocAssets();
+  if (doc !== lastDoc) return;
   const y = $('doc').contentWindow?.scrollY || 0;
   $('doc').onload = () => { try { $('doc').contentWindow.scrollTo(0, y); } catch {} };
-  $('doc').srcdoc = withTheme(lastDoc)
-    .replace(BOOTSTRAP, '<link rel="stylesheet" href="vendor/bootstrap.min.css">')
-    .replace(JQUERY, '<script src="vendor/jquery.min.js"></script>')
-    .replace('</head>', DOC_CSS.map((h) => `<link rel="stylesheet" href="${h}">`).join('') + '</head>')
-    .replace('</body>', '<script src="lexdoc/tap.js"></script></body>');
+  $('doc').srcdoc = withTheme(doc)
+    .replace(BOOTSTRAP, () => a.bootstrap)
+    .replace(JQUERY, () => a.jquery)
+    .replace('</head>', () => a.css + '</head>')
+    .replace('</body>', () => a.tap + '</body>');
 }
 // The reading follows the light/dark toggle.
 new MutationObserver(() => renderDoc())

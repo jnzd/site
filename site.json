@@ -9,7 +9,7 @@
       "year": "2026",
       "kind": "Tool",
       "title": "Lex playground",
-      "text": "Write a legal rule as code and read it back in plain words, in your browser.",
+      "text": "Try Lex in your browser.",
       "link": "Open the playground",
       "path": "lex/playground",
       "icon": "code"

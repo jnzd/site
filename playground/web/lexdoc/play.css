@@ -50,3 +50,17 @@ body.container { max-width: 44rem; margin: 0; padding: 1.25rem 1.5rem 3rem; font
 .lex-has-source:hover::before { border-color: var(--accent); }
 .lex-stmt-rule.lex-has-source:hover::before { background: var(--accent); }
 .lex-subformula-reading-active { background: none; }
+
+/* What still shows as code (an import, labels) in the site's warm palette. */
+.lex-keyword, .lex-section-kind + .lex-keyword { color: var(--muted); font-weight: 400; }
+.lex-ident, .lex-typ { color: var(--muted); }
+.lex-string, .lex-const { color: var(--sand); }
+
+/* An import: a small label like the others, its format and text linked out. */
+.lex-stmt-import { font: .72rem/1.4 var(--mono); color: var(--muted); margin: 0 0 .2rem; }
+.lex-stmt-import .lex-keyword { padding: 0 .4em 0 0; }
+.lex-out { color: var(--sand); text-decoration: underline 1px color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .2em; }
+.lex-out .lex-keyword, .lex-out .lex-ident { color: inherit; }
+.lex-out:hover { color: var(--accent); text-decoration-color: currentColor; }
+.lex-out::after { content: "\2197"; font-family: var(--sans); font-size: .9em; margin-left: .15em; }
+.badge { background: none; border: 1px solid var(--line); color: var(--muted); font-weight: 400; }

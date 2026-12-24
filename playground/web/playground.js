@@ -752,10 +752,43 @@ function sourceOf(stmt) {
   }
   return r ? { file: main, line: r.line, col: 0, endCol: files[main].split('\n')[r.line - 1].length - 1 } : null;
 }
+// An import names a format and a legal text: link the format to its
+// specification and the text to its official source, read from the imported
+// file's metadata (Akoma Ntoso's FRBR URIs; Fedlex's become its page).
+const FORMATS = {
+  akomaNtoso: { url: 'https://docs.oasis-open.org/legaldocml/akn-core/v1.0/akn-core-v1.0-part1-vocabulary.html', title: 'Akoma Ntoso, the OASIS standard for legal documents in XML' },
+};
+function importSource(name) {
+  const f = Object.keys(files).find((k) => baseName(k) === name + '.xml');
+  const xml = f ? files[f].slice(0, 20000) : '';
+  const uri = (xml.match(/<FRBRuri value="(https?:[^"]+)"/) || [])[1];
+  if (!uri) return null;
+  const title = (xml.match(/<FRBRname xml:lang="de" value="([^"]+)"/) || xml.match(/<FRBRname[^>]* value="([^"]+)"/) || [])[1];
+  const fedlex = uri.match(/^https:\/\/fedlex\.data\.admin\.ch\/eli\/(cc\/[\w/]+?)\/\d{8}$/);
+  return { url: fedlex ? `https://fedlex.admin.ch/eli/${fedlex[1]}/de` : uri, title: (title ? title + ', ' : '') + 'the official text' };
+}
+function linkImports(d) {
+  for (const st of d.querySelectorAll('.lex-stmt-import')) {
+    const fmt = st.querySelectorAll('.lex-keyword')[1], id = st.querySelector('.lex-ident');
+    const wrap = (node, to) => {
+      if (!node || !to) return;
+      const a = d.createElement('a');
+      Object.assign(a, { href: to.url, target: '_blank', rel: 'noopener', title: to.title, className: 'lex-out' });
+      node.textContent = node.textContent.trim();
+      node.replaceWith(a);
+      a.append(node);
+      a.after(' ');
+    };
+    wrap(fmt, fmt && FORMATS[fmt.textContent.trim()]);
+    wrap(id, id && importSource(id.textContent.trim()));
+  }
+}
+
 // A click on a statement of the reading shows it in the editor.
 function addSourceLinks() {
   const d = $('doc').contentDocument;
   if (!d) return;
+  linkImports(d);
   for (const stmt of d.querySelectorAll('.lex-stmt-rule, .lex-stmt-event')) {
     if (!sourceOf(stmt)) continue;
     stmt.classList.add('lex-has-source');

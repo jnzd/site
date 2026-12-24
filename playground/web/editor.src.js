@@ -334,19 +334,42 @@ function heldKeys() {
 // the editor is not editable there, only focusable, and it becomes editable
 // again for insert and replace mode.
 const editSlot = new Compartment();
+// Keys that are down right now. A key held while the editor turns editable
+// (f s a: s is still down when a starts insert mode) gets the accent picker
+// too, so the switch waits until every key is up; what is typed meanwhile is
+// put in by hand.
+const down = new Set();
+addEventListener('keydown', (e) => down.add(e.key.toLowerCase()), true);
+// Safari may send no keyup for a letter let go while Cmd is down, so Cmd's keyup clears all.
+addEventListener('keyup', (e) => { if (e.key === 'Meta') down.clear(); else down.delete(e.key.toLowerCase()); }, true);
+addEventListener('blur', () => down.clear());
 const notEditableOutsideInsert = () => [
   editSlot.of(EditorView.editable.of(false)),
   EditorView.contentAttributes.of({ tabindex: '0' }),
   ViewPlugin.define((view) => {
-    let cm = null;
+    let cm = null, insert = false;
+    const set = (on) => { if (on !== view.state.facet(EditorView.editable)) view.dispatch({ effects: editSlot.reconfigure(EditorView.editable.of(on)) }); };
+    const whenAllUp = () => { if (insert && down.size === 0) { keylog('  all keys up: editable'); set(true); } };
+    const onKeyup = () => queueMicrotask(whenAllUp);
+    addEventListener('keyup', onKeyup, true);
+    addEventListener('blur', onKeyup);
     const onMode = (e) => queueMicrotask(() => {
-      keylog(`  vim mode ${e.mode}`);
-      const on = e.mode === 'insert' || e.mode === 'replace';
-      if (on !== view.state.facet(EditorView.editable)) view.dispatch({ effects: editSlot.reconfigure(EditorView.editable.of(on)) });
+      insert = e.mode === 'insert' || e.mode === 'replace';
+      keylog(`  vim mode ${e.mode}${insert && down.size ? ' (waiting for ' + [...down].join(' ') + ' to be let go)' : ''}`);
+      if (!insert) set(false); else { whenAllUp(); setTimeout(() => { down.clear(); whenAllUp(); }, 1500); } // in case a keyup never comes
     });
     queueMicrotask(() => { cm = getCM(view); cm?.on('vim-mode-change', onMode); });
-    return { destroy: () => cm?.off('vim-mode-change', onMode) };
+    view.waitingInsert = () => insert && !view.state.facet(EditorView.editable);
+    return { destroy: () => { cm?.off('vim-mode-change', onMode); removeEventListener('keyup', onKeyup, true); removeEventListener('blur', onKeyup); } };
   }),
+  Prec.highest(EditorView.domEventHandlers({
+    keydown(e, view) {
+      if (!view.waitingInsert?.() || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return false;
+      e.preventDefault();
+      view.dispatch(view.state.replaceSelection(e.key), { userEvent: 'input.type', scrollIntoView: true });
+      return true;
+    },
+  })),
 ];
 
 // One EditorState per file, so each tab keeps its own undo history.

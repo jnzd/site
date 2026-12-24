@@ -9,7 +9,7 @@
       "year": "2026",
       "kind": "Tool",
       "title": "Lex playground",
-      "text": "The Lex compiler and Z3, built to run on this page, with five examples from privacy rules to a Supreme Court case.",
+      "text": "Try Lex in your browser.",
       "link": "Open the playground",
       "path": "lex/playground",
       "icon": "code"

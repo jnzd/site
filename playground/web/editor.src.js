@@ -5,7 +5,7 @@
 // --code-* variables (playground.css): the site's warm palette.
 import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { vim, Vim, getCM } from '@replit/codemirror-vim';
-import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
+import { EditorView, ViewPlugin, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { linter, lintGutter, setDiagnostics } from '@codemirror/lint';
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, indentUnit, bracketMatching } from '@codemirror/language';
@@ -288,6 +288,25 @@ function heldKeys() {
   }));
 }
 
+// On iPad, holding a letter in an editable element opens the accent picker
+// (hold k, get a popup), even when vim takes the key. So outside insert mode
+// the editor is not editable there, only focusable, and it becomes editable
+// again for insert and replace mode.
+const editSlot = new Compartment();
+const notEditableOutsideInsert = () => [
+  editSlot.of(EditorView.editable.of(false)),
+  EditorView.contentAttributes.of({ tabindex: '0' }),
+  ViewPlugin.define((view) => {
+    let cm = null;
+    const onMode = (e) => queueMicrotask(() => {
+      const on = e.mode === 'insert' || e.mode === 'replace';
+      if (on !== view.state.facet(EditorView.editable)) view.dispatch({ effects: editSlot.reconfigure(EditorView.editable.of(on)) });
+    });
+    queueMicrotask(() => { cm = getCM(view); cm?.on('vim-mode-change', onMode); });
+    return { destroy: () => cm?.off('vim-mode-change', onMode) };
+  }),
+];
+
 // One EditorState per file, so each tab keeps its own undo history.
 // Vim mode is optional (a checkbox on the page); :w runs Lex. onChange(name,
 // text) is called on every edit. Problems (Lex's errors and warnings, with
@@ -295,7 +314,7 @@ function heldKeys() {
 // underlines, margin dots and hover messages.
 export function createEditor(parent, onRun, { vimMode = false, onChange = () => {}, allText = () => '', onHelp = () => {}, onDoc = () => {} } = {}) {
   const vimSlot = new Compartment();
-  const vimExt = () => (vimMode ? [vim({ status: true }), heldKeys()] : []);
+  const vimExt = () => (vimMode ? [vim({ status: true }), heldKeys(), replayKeys ? notEditableOutsideInsert() : []] : []);
   Vim.defineEx('write', 'w', () => onRun());
   let current = null;
   const extensions = [

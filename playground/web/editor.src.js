@@ -3,8 +3,8 @@
 // Keywords follow Lex's lexer (src/lexer.mll) and the VS Code grammar
 // (vscode/lex/syntaxes/lex.tmGrammar.json). Colours come from the site theme's
 // --code-* variables (playground.css): the site's warm palette.
-import { EditorState, Compartment } from '@codemirror/state';
-import { vim, Vim } from '@replit/codemirror-vim';
+import { EditorState, Compartment, Prec } from '@codemirror/state';
+import { vim, Vim, getCM } from '@replit/codemirror-vim';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { linter, lintGutter, setDiagnostics } from '@codemirror/lint';
@@ -252,6 +252,42 @@ function hoverHelp(getText, onHelp, onDoc, fileName) {
   }, { hoverTime: 400 });
 }
 
+// Safari on iPad sends one keydown for a held key, with no repeats (WebKit
+// does this for hardware keyboards), so holding j in vim's normal mode moves
+// one line. Where that happens, a held key is replayed into vim until keyup,
+// at about the system's default pace. Insert mode is left to the browser.
+// If the browser does send repeats (event.repeat), it is left alone from then on.
+// ?keyrepeat=1 turns it on anywhere, for testing.
+const ARROWS = { ArrowUp: '<Up>', ArrowDown: '<Down>', ArrowLeft: '<Left>', ArrowRight: '<Right>' };
+const appleTouch = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let replayKeys = appleTouch || /[?&]keyrepeat=1/.test(location.search);
+function heldKeys() {
+  let timer = null;
+  const stop = () => { clearTimeout(timer); clearInterval(timer); timer = null; };
+  addEventListener('blur', stop);
+  document.addEventListener('visibilitychange', stop);
+  return Prec.highest(EditorView.domEventHandlers({
+    keydown(e, view) {
+      stop();
+      if (e.repeat) { replayKeys = false; return false; }
+      if (!replayKeys || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
+      const key = e.key.length === 1 ? e.key : ARROWS[e.key];
+      const cm = getCM(view);
+      if (!key || !cm?.state.vim || cm.state.vim.insertMode) return false;
+      timer = setTimeout(() => {
+        timer = setInterval(() => {
+          const st = cm.state.vim;
+          if (!replayKeys || !st || st.insertMode || !view.hasFocus) return stop();
+          Vim.handleKey(cm, key, 'user');
+        }, 50);
+      }, 450);
+      return false;
+    },
+    keyup: () => { stop(); return false; },
+    blur: () => { stop(); return false; },
+  }));
+}
+
 // One EditorState per file, so each tab keeps its own undo history.
 // Vim mode is optional (a checkbox on the page); :w runs Lex. onChange(name,
 // text) is called on every edit. Problems (Lex's errors and warnings, with
@@ -259,7 +295,7 @@ function hoverHelp(getText, onHelp, onDoc, fileName) {
 // underlines, margin dots and hover messages.
 export function createEditor(parent, onRun, { vimMode = false, onChange = () => {}, allText = () => '', onHelp = () => {}, onDoc = () => {} } = {}) {
   const vimSlot = new Compartment();
-  const vimExt = () => (vimMode ? vim({ status: true }) : []);
+  const vimExt = () => (vimMode ? [vim({ status: true }), heldKeys()] : []);
   Vim.defineEx('write', 'w', () => onRun());
   let current = null;
   const extensions = [

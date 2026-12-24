@@ -10,9 +10,7 @@
       "kind": "Tool",
       "title": "Lex playground",
       "text": "Try Lex in your browser.",
-      "link": "Open the playground",
-      "path": "lex/playground",
-      "icon": "code"
+      "path": "lex/playground"
     }
   ]
 }

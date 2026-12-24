@@ -256,11 +256,13 @@ function hoverHelp(getText, onHelp, onDoc, fileName) {
 // does this for hardware keyboards), so holding j in vim's normal mode moves
 // one line. Where that happens, a held key is replayed into vim until keyup,
 // at about the system's default pace. Insert mode is left to the browser.
-// If the browser does send repeats (event.repeat), it is left alone from then on.
+// A key the browser repeats itself (iPad does for keys with no accents, like j)
+// is left to the browser from then on; the others are still replayed.
 // ?keyrepeat=1 turns it on anywhere, for testing.
 const ARROWS = { ArrowUp: '<Up>', ArrowDown: '<Down>', ArrowLeft: '<Left>', ArrowRight: '<Right>' };
 const appleTouch = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let replayKeys = appleTouch || /[?&]keyrepeat=1/.test(location.search);
+const replayKeys = appleTouch || /[?&]keyrepeat=1/.test(location.search);
+const nativeRepeat = new Set();
 function heldKeys() {
   let timer = null;
   const stop = () => { clearTimeout(timer); clearInterval(timer); timer = null; };
@@ -269,15 +271,15 @@ function heldKeys() {
   return Prec.highest(EditorView.domEventHandlers({
     keydown(e, view) {
       stop();
-      if (e.repeat) { replayKeys = false; return false; }
-      if (!replayKeys || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
+      if (e.repeat) { nativeRepeat.add(e.key); return false; }
+      if (!replayKeys || nativeRepeat.has(e.key) || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
       const key = e.key.length === 1 ? e.key : ARROWS[e.key];
       const cm = getCM(view);
       if (!key || !cm?.state.vim || cm.state.vim.insertMode) return false;
       timer = setTimeout(() => {
         timer = setInterval(() => {
           const st = cm.state.vim;
-          if (!replayKeys || !st || st.insertMode || !view.hasFocus) return stop();
+          if (nativeRepeat.has(e.key) || !st || st.insertMode || !view.hasFocus) return stop();
           Vim.handleKey(cm, key, 'user');
         }, 50);
       }, 450);

@@ -263,30 +263,58 @@ const ARROWS = { ArrowUp: '<Up>', ArrowDown: '<Down>', ArrowLeft: '<Left>', Arro
 const appleTouch = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const replayKeys = appleTouch || /[?&]keyrepeat=1/.test(location.search);
 const nativeRepeat = new Set();
+// ?keylog=1 shows what the browser sends (keys, focus, vim's mode, the replay
+// timer) in a box at the bottom, with a Copy button, to debug this on a device.
+const keylog = /[?&]keylog=1/.test(location.search) ? (() => {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99;max-height:38vh;overflow:auto;background:var(--bg);border-top:1px solid var(--line);font:11px/1.35 var(--mono);padding:.4rem .6rem;white-space:pre';
+  const copy = document.createElement('button');
+  copy.textContent = 'Copy log'; copy.type = 'button';
+  copy.style.cssText = 'position:sticky;top:0;float:right;font:inherit;padding:.2rem .6rem;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--text)';
+  const text = document.createElement('div');
+  box.append(copy, text);
+  addEventListener('DOMContentLoaded', () => document.body.append(box));
+  if (document.body) document.body.append(box);
+  const lines = [], t0 = performance.now();
+  copy.onclick = () => navigator.clipboard?.writeText(lines.join('\n'));
+  const log = (msg) => {
+    const ce = document.querySelector('.cm-content')?.getAttribute('contenteditable');
+    const act = document.activeElement?.className?.toString().slice(0, 14) || document.activeElement?.tagName;
+    lines.push(`${String(Math.round(performance.now() - t0)).padStart(6)} ${msg}  [ce=${ce} focus=${act}]`);
+    if (lines.length > 400) lines.shift();
+    text.textContent = lines.slice(-60).reverse().join('\n');
+  };
+  const ev = (e) => log(`${e.type} ${e.key ?? e.inputType ?? ''}${e.repeat ? ' REPEAT' : ''}${e.isComposing ? ' composing' : ''}${e.data ? ' data=' + e.data : ''}`);
+  for (const t of ['keydown', 'keyup', 'keypress', 'beforeinput', 'input', 'compositionstart', 'compositionend', 'focusin', 'focusout']) addEventListener(t, ev, true);
+  return log;
+})() : () => {};
+
 function heldKeys() {
   let timer = null;
-  const stop = () => { clearTimeout(timer); clearInterval(timer); timer = null; };
-  addEventListener('blur', stop);
-  document.addEventListener('visibilitychange', stop);
+  let fired = 0;
+  const stop = (why = '') => { if (timer) keylog(`  replay stop ${why} after ${fired}`); clearTimeout(timer); clearInterval(timer); timer = null; };
+  addEventListener('blur', () => stop('window blur'));
+  document.addEventListener('visibilitychange', () => stop('hidden'));
   return Prec.highest(EditorView.domEventHandlers({
     keydown(e, view) {
-      stop();
-      if (e.repeat) { nativeRepeat.add(e.key); return false; }
+      stop('keydown');
+      if (e.repeat) { if (!nativeRepeat.has(e.key)) keylog(`  native repeat seen for ${e.key}`); nativeRepeat.add(e.key); return false; }
       if (!replayKeys || nativeRepeat.has(e.key) || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
       const key = e.key.length === 1 ? e.key : ARROWS[e.key];
       const cm = getCM(view);
       if (!key || !cm?.state.vim || cm.state.vim.insertMode) return false;
+      keylog(`  replay armed ${key} mode=${cm.state.vim.mode}`); fired = 0;
       timer = setTimeout(() => {
         timer = setInterval(() => {
           const st = cm.state.vim;
-          if (nativeRepeat.has(e.key) || !st || st.insertMode || !view.hasFocus) return stop();
-          Vim.handleKey(cm, key, 'user');
+          if (nativeRepeat.has(e.key) || !st || st.insertMode || !view.hasFocus) return stop(`(native=${nativeRepeat.has(e.key)} insert=${st?.insertMode} focus=${view.hasFocus})`);
+          fired++; Vim.handleKey(cm, key, 'user');
         }, 50);
       }, 450);
       return false;
     },
-    keyup: () => { stop(); return false; },
-    blur: () => { stop(); return false; },
+    keyup: (e) => { stop('keyup ' + e.key); return false; },
+    blur: () => { stop('blur'); return false; },
   }));
 }
 
@@ -301,6 +329,7 @@ const notEditableOutsideInsert = () => [
   ViewPlugin.define((view) => {
     let cm = null;
     const onMode = (e) => queueMicrotask(() => {
+      keylog(`  vim mode ${e.mode}`);
       const on = e.mode === 'insert' || e.mode === 'replace';
       if (on !== view.state.facet(EditorView.editable)) view.dispatch({ effects: editSlot.reconfigure(EditorView.editable.of(on)) });
     });

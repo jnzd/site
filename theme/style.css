@@ -900,3 +900,19 @@ html:has(body.presenting), html:has(.pages.slides) { overscroll-behavior-x: none
 /* Highlights in talk formulas (\acc, \blu). */
 .katex .m-acc { color: var(--accent); }
 .katex .m-blu { color: var(--tok-fn); }
+
+/* ---- Errata: what the thesis says and what it should say ---- */
+body.errata .hero { min-height: 0; padding: 8rem 1.5rem 2rem; }
+body.errata .scroll-hint { display: none; }
+body.errata .post { padding-top: 1.5rem; }
+body.errata .post h2 { margin-top: 4.5rem; }
+body.errata .post h3 { font-size: 1.05rem; margin: 2.5rem 0 0.75rem; }
+.erratum .page { margin-left: 0.5em; font: 0.78rem var(--mono); color: var(--muted); white-space: nowrap; }
+.post .erratum p { margin-bottom: 0.6rem; }
+.erratum :is(.was, .now) { padding-left: 1rem; border-left: 2px solid var(--line); overflow-x: auto; }
+.erratum .now { border-left-color: var(--accent); }
+.erratum :is(.was, .now)::before { display: block; font: 0.72rem var(--mono); color: var(--muted); }
+.erratum .was::before { content: "Reads"; }
+.erratum .now::before { content: "Should read"; }
+.erratum :is(.was, .now) + .was { margin-top: 1.4rem; }
+.errata summary { cursor: pointer; font-weight: 600; margin-bottom: 1rem; }

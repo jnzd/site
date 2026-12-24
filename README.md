@@ -33,9 +33,11 @@ Requires Node 20+, `pandoc` and `pdftoppm` (poppler) on the PATH.
 |--------------------------|-----------------------------------------------------------------|
 | `/`                      | `lib/home.mjs`, `site.json`                                     |
 | `/lex-refinement/`       | Master's thesis: `content/msc-thesis`, `entries/lex-refinement/` |
+| `/lex-refinement/errata/` | `entries/lex-refinement/errata.html`                          |
 | `/lex-refinement/talk/`  | `entries/lex-refinement/talk.html`                              |
 | `/lex/talk/`             | Practical-work talk: `entries/lex/talk.html`                    |
 | `/monpoly-logging/`      | Bachelor's thesis: `content/bsc-thesis`, `entries/monpoly-logging/` |
+| `/monpoly-logging/errata/` | `entries/monpoly-logging/errata.html`                          |
 | `/monpoly-logging/talk/` | `entries/monpoly-logging/talk.html`                             |
 
 Each talk also gets `slides/` (its original deck as images) and each thesis
@@ -43,6 +45,8 @@ with a `thesisPdf` gets `pdf/`.
 
 ## Where a fix goes
 
+- **A mistake in a thesis with an errata page** (`errata` in `entry.json`): add it
+  to that page. The thesis page and the PDF keep the text as submitted.
 - **The thesis text itself** (a typo, a wrong formula, a citation that has since
   been published): commit it to the thesis repo's `errata` branch. Its `main`
   stays the submitted version. Then move the submodule here to that commit:
@@ -60,6 +64,7 @@ LaTeX does not expose), `tikzFigures` and `imageReplacements` (SVG redrawings
 in `figures/`), `imageClasses`, `imageAlts` (a description of each image for screen readers,
 empty for a decorative one), `inserts` (web-only HTML placed `after` or
 `before` an element id), `bibliographyOrder`, `referenceLinks`, `heroVisual`,
+`errata` (an HTML fragment listing the known mistakes, served at `errata/`),
 `scripts`, `public` (files served next to the page), `home` (year, kind, short
 name and text on the home page; talks can have one too) and `talks`.
 

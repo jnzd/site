@@ -46,7 +46,7 @@ code, kbd { font: .88em var(--mono); }
 .theme-toggle svg { width: .9rem; height: .9rem; }
 
 /* ---- Title and examples ---- */
-.intro { padding: 2.25rem 1.5rem 0; }
+.intro { padding: 1rem 1.5rem 0; }
 /* On very wide screens the page stops growing; the rest is margin. */
 .intro, .examples, .workbench, .site-footer { max-width: 1680px; margin-inline: auto; }
 .intro h1 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -.015em; font-weight: 400; color: var(--strong); margin: 0 0 .3rem; }
@@ -70,8 +70,14 @@ code, kbd { font: .88em var(--mono); }
 /* ---- Workbench: source left, the chosen view right ---- */
 .workbench {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
-  gap: 0 1.25rem; padding: 0 1.5rem 1.5rem;
-  height: max(32rem, calc(100vh - 12rem)); height: max(32rem, calc(100dvh - 12rem));
+  gap: 0 1.25rem; padding: 0 1.5rem .9rem;
+}
+/* On desktop the workbench fills what the window has left under the title and
+   above the footer, so the page doesn't scroll, but is never under 32rem. */
+@media (min-width: 861px) {
+  body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  body > * { flex: none; width: 100%; }
+  body > .workbench { flex: 1 1 0; min-height: 32rem; }
 }
 .pane { min-width: 0; min-height: 0; background: var(--panel); }
 #source-pane { grid-column: 1; grid-row: 1 / 3; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; }
@@ -179,7 +185,7 @@ pre .problems li::before, .stack-pre .problems li::before { content: ""; positio
 .tok-ok { color: var(--sand); }
 .tok-bad { color: var(--accent); }
 
-.site-footer { padding: 0 1.5rem 1.5rem; font-size: .75rem; color: var(--faint); }
+.site-footer { padding: 0 1.5rem .9rem; font-size: .75rem; color: var(--faint); }
 .site-footer a { color: var(--muted); }
 .site-footer a:hover { color: var(--accent); }
 

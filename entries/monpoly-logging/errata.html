@@ -1,0 +1,110 @@
+<p>These are the known mistakes in the thesis. The <a href="../">web version</a> and the <a href="../pdf/">PDF</a> keep the text as it was submitted, so the corrections are only listed here. Page numbers are the ones printed in the PDF.</p>
+
+<h2 id="content-corrections">Corrections to the content</h2>
+
+<section class="erratum">
+<h3 id="rel-int-next"><a data-thesis="def:rel-int">Definition 4.1</a> <span class="page">p. 15</span></h3>
+<p class="was">if $\phi$ is of the form $\Next{[a,b)}$</p>
+<p class="now">if $\phi$ is of the form $\Next{[a,b)}\psi$</p>
+<p>The case for the next operator is missing its subformula $\psi$.</p>
+</section>
+
+<section class="erratum">
+<h3 id="mfodl-formulas"><a data-thesis="def:regex">Definition 2.4</a>, item (i) <span class="page">p. 7</span></h3>
+<p class="was">MFOTL formulas are also MFOTL formulas</p>
+<p class="now">MFOTL formulas are also MFODL formulas</p>
+</section>
+
+<section class="erratum">
+<h3 id="json-time-stamp"><a data-thesis="fig:example-log-json">Figure 3.3</a> <span class="page">p. 14</span></h3>
+<p class="was">The last time point has the time stamp <code>1970-01-01 00:00:35</code></p>
+<p class="now"><code>1970-01-01 00:00:40</code></p>
+<p>It is the same log as in <a data-thesis="fig:example-log-monpoly">Figure 3.2</a>, where this time point is <code>@40</code>.</p>
+</section>
+
+<section class="erratum">
+<h3 id="swapped-definitions"><a data-thesis="lem:ri-completness-reg">Section 4.2</a>, on the proof of the two completeness lemmas <span class="page">p. 17</span></h3>
+<p class="was">MFODL formulas (Definition 2.3) and the structure of regular expressions (Definition 2.4)</p>
+<p class="now">MFODL formulas (Definition 2.4) and the structure of regular expressions (Definition 2.3)</p>
+</section>
+
+<section class="erratum">
+<h3 id="masks-or"><a data-thesis="conversion-to-sql-query">Section 4.4</a>, several masks for one predicate <span class="page">p. 26</span></h3>
+<p class="was">multiple of the described conditions are concatenated with <code>AND</code></p>
+<p class="now">multiple of the described conditions are concatenated with <code>OR</code></p>
+<p>An event is needed as soon as it matches one of the masks. For the same reason, the masks and their relative intervals are not “appended as conjunctions” earlier in the section but as disjunctions. Within the condition for one mask, <code>AND</code> is correct.</p>
+</section>
+
+<section class="erratum">
+<h3 id="where-clause"><a data-thesis="conversion-to-sql-query">Section 4.4</a>, the <code>WHERE</code> clause for one mask <span class="page">p. 26</span></h3>
+<p class="was"><code>AND x&lt;</code>$j_l$<code>&gt; AND ts &gt;= </code>$a$</p>
+<p class="now"><code>AND x&lt;</code>$j_l$<code>&gt; = </code>$m_{ij_l}$<code> AND ts &gt;= </code>$a$</p>
+<p>The last attribute is missing the constant it is compared with.</p>
+</section>
+
+<section class="erratum">
+<h3 id="chapter-reference"><a data-thesis="conclusion">Chapter 6</a>, on future work <span class="page">p. 34</span></h3>
+<p class="was">outlined at the end of chapter 3</p>
+<p class="now">outlined at the end of chapter 5</p>
+<p>Partial policy change is described in <a data-thesis="partial-policy-change">Section 5.5</a>.</p>
+</section>
+
+<h2 id="wording">Wording and typesetting</h2>
+
+<section class="erratum">
+<h3 id="abstract-talk"><a data-thesis="abstract">Abstract</a> <span class="page">p. 2</span></h3>
+<p class="was">In this talk, we present</p>
+<p class="now">In this thesis, we present</p>
+</section>
+
+<section class="erratum">
+<h3 id="always-subscript"><a data-thesis="monpoly">Section 2.2</a>, the example policy as a formula <span class="page">p. 8</span></h3>
+<p class="was">$\square_{(}\texttt{loc\_accessed(i, "advertising")} \dots$</p>
+<p class="now">$\square\,(\texttt{loc\_accessed(i, "advertising")} \dots$</p>
+<p>The opening bracket is set as a subscript of the always operator. It belongs to the formula.</p>
+</section>
+
+<section class="erratum">
+<h3 id="rel-int-or"><a data-thesis="def:rel-int">Definition 4.1</a>, disjunction and conjunction <span class="page">p. 15</span></h3>
+<p class="was">if $\phi$ is of the form $\psi \lor \chi, or \psi \land \chi$</p>
+<p class="now">if $\phi$ is of the form $\psi \lor \chi$ or $\psi \land \chi$</p>
+</section>
+
+<section class="erratum">
+<h3 id="filter-tau"><a data-thesis="def:filter">Definition 4.14</a> <span class="page">p. 20</span></h3>
+<p class="was">$\tau_i, tau_j \in \mathbb{N}$</p>
+<p class="now">$\tau_i, \tau_j \in \mathbb{N}$</p>
+</section>
+
+<section class="erratum">
+<h3 id="sql-caption"><a data-thesis="fig:ext-sql-query">Figure 4.2</a>, caption <span class="page">p. 27</span></h3>
+<p class="was">Extended Relative Intervals of Example Policy</p>
+<p class="now">SQL Query for the Extended Relative Intervals of Example Policy</p>
+<p>The caption repeats the one of <a data-thesis="fig:example-ext-intervals">Figure 4.1</a>, but the figure shows the query.</p>
+</section>
+
+<section class="erratum">
+<h3 id="flow-caption"><a data-thesis="fig:flowchart">Figure 5.1</a>, caption <span class="page">p. 29</span></h3>
+<p class="was">Control flow for an incoming</p>
+<p class="now">Control flow for an incoming event</p>
+</section>
+
+<h2 id="figure-numbers">Figure numbers in the PDF</h2>
+
+<p>Some references in the PDF point to the wrong figure, or to a section number instead of a figure. The web version has the right numbers.</p>
+
+<div class="table-scroll"><table>
+<thead><tr><th scope="col">Page</th><th scope="col">Reference to</th><th scope="col">Reads</th><th scope="col">Should read</th></tr></thead>
+<tbody>
+<tr><td>9</td><td>the example signature</td><td>Figure 2.2</td><td><a data-thesis="fig:example-signature">Figure 2.1</a></td></tr>
+<tr><td>9</td><td>the SQL schema</td><td>Figure 2.3.2</td><td><a data-thesis="fig:example-policy-schema">Figure 2.3</a></td></tr>
+<tr><td>13</td><td>the example signature</td><td>Figure 2.2</td><td><a data-thesis="fig:example-signature">Figure 2.1</a></td></tr>
+<tr><td>13</td><td>the log in JSON format</td><td>Figure 3.2</td><td><a data-thesis="fig:example-log-json">Figure 3.3</a></td></tr>
+<tr><td>17, 26</td><td>the extended relative intervals</td><td>Figure 4.3</td><td><a data-thesis="fig:example-ext-intervals">Figure 4.1</a></td></tr>
+<tr><td>26</td><td>the SQL schema</td><td>Figure 2.3.2</td><td><a data-thesis="fig:example-policy-schema">Figure 2.3</a></td></tr>
+<tr><td>28</td><td>the control flow</td><td>Figure 5.2</td><td><a data-thesis="fig:flowchart">Figure 5.1</a></td></tr>
+<tr><td>30</td><td>the total processing time</td><td>Figure 5.4.1</td><td><a data-thesis="fig:monpoly-wrapper-total">Figure 5.2</a></td></tr>
+<tr><td>30</td><td>the processing time per time point</td><td>Figure 5.4.1</td><td><a data-thesis="fig:monpoly-wrapper-per-time-point">Figure 5.3</a></td></tr>
+<tr><td>30</td><td>the policy change time</td><td>Figure 5.4.2</td><td><a data-thesis="fig:policy-change-total">Figure 5.4</a></td></tr>
+<tr><td>30</td><td>the policy change time, averaged</td><td>Figure 5.4.2</td><td><a data-thesis="fig:policy-change-per-time-point">Figure 5.5</a></td></tr>
+</tbody></table></div>

@@ -1,0 +1,401 @@
+<p>These are the known mistakes in the thesis. The <a href="../">web version</a> and the <a href="../pdf/">PDF</a> keep the text as it was submitted, so the corrections are only listed here. Page numbers are the ones printed in the PDF.</p>
+
+<h2 id="chapter-2">Chapter 2: Preliminaries</h2>
+
+<section class="erratum">
+<h3 id="e1"><a data-thesis="section:mfotl">Section 2.1</a> <span class="page">p. 5</span></h3>
+<p class="was">Metric First-Order Logic (MFOTL)</p>
+<p class="now">Metric First-Order Temporal Logic (MFOTL)</p>
+</section>
+
+<section class="erratum">
+<h3 id="e2"><a data-thesis="ex:signature">Example 2.2</a> <span class="page">p. 5</span></h3>
+<p class="was">$\mathsf{sednEmail}$ in the event set $\mathbb{E}$</p>
+<p class="now">$\mathsf{sendEmail}$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e3"><a data-thesis="def:last-time-stamp">Definition 2.13</a> <span class="page">p. 7</span></h3>
+<p class="was">lts "gives the first time stamp in a trace"</p>
+<p class="now">lts "gives the last time stamp in a trace"</p>
+</section>
+
+<section class="erratum">
+<h3 id="e4"><a data-thesis="section:mfotl">Section 2.1</a> <span class="page">p. 7</span></h3>
+<p class="was">A Property can be induced by some policy $\phi$, we denote this policy by $P(\phi)$</p>
+<p class="now">… we denote this property by $P(\phi)$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e5"><a data-thesis="def:mfotl-grammar">Definition 2.16</a> <span class="page">p. 7</span></h3>
+<p class="was">$\exists.\ \varphi$ in the grammar</p>
+<p class="now">$\exists x.\ \varphi$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e6"><a data-thesis="fig:mfotl-typing-rules">Figure 2.2</a> <span class="page">p. 8</span></h3>
+<p class="was">Rule Not: premise $\Gamma \nvdash \varphi$</p>
+<p class="now">$\Gamma \vdash \varphi$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e7"><a data-thesis="def:mfotl-evaluation">Definition 2.18</a> <span class="page">p. 7</span></h3>
+<p class="was">for all variables $v \in \mathsf{Var}$</p>
+<p class="now">for all variables $x \in \mathsf{Var}$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e8"><a data-thesis="def:mfotl-syntactic-sugar">Definition 2.21</a> <span class="page">p. 9</span></h3>
+<p class="was">$\Box_I \varphi := \neg \Diamond \neg \varphi$</p>
+<p class="now">$\Box_I \varphi := \neg \Diamond_I \neg \varphi$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e9"><a data-thesis="def:mfotl-formula-language">Definition 2.22</a> <span class="page">p. 9</span></h3>
+<p class="was">$\exists v.\ v,0 \vDash \sigma$</p>
+<p class="now">$\exists v.\ v,0 \vDash_\sigma \varphi$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e10"><a data-thesis="def:enforced-trace">Definition 2.29</a> <span class="page">p. 11</span></h3>
+<p class="was">Algorithm 1, line 6: $D' = (D \setminus D_{\mathsf{S}}) \cup D_{\mathsf{C}})$</p>
+<p class="now">$D' = (D \setminus D_{\mathsf{S}}) \cup D_{\mathsf{C}}$</p>
+<p>There is one closing bracket too many.</p>
+</section>
+
+<section class="erratum">
+<h3 id="e11"><a data-thesis="fig:past-guardedness">Figure 2.5</a> <span class="page">p. 13</span></h3>
+<p class="was">Rule $\mathsf{U}^{LR+}$: $\mathrm{PG}({}_E x)^+$</p>
+<p class="now">$\mathrm{PG}_E(x)^+$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e12"><a data-thesis="cre-compliance">Definition 2.43</a> <span class="page">p. 15</span></h3>
+<p class="was">$\Phi = (C,R,R)$</p>
+<p class="now">$\Phi = (C,R,E)$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e13"><a data-thesis="def:cre-specification">Definition 2.44</a> <span class="page">p. 15</span></h3>
+<p class="was">$\mathcal{S} = (\Sigma, \varphi, \kappa)$</p>
+<p class="now">$\mathcal{S} = (\Sigma, \Phi, \kappa)$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e14"><a data-thesis="ex:cre-policy">Example 2.45</a> <span class="page">p. 15</span></h3>
+<p class="was">The MFOTL policy $\Phi$ of Example 2.23</p>
+<p class="now">The MFOTL policy $\varphi$ of Example 2.23</p>
+<p class="was">$C = \{ r : \ldots \}$, $R = \emptyset$</p>
+<p class="now">$C = \emptyset$, $R = \{ r : \ldots \}$</p>
+<p>The text calls $r$ a regulative rule.</p>
+</section>
+
+<section class="erratum">
+<h3 id="e16"><a data-thesis="section:cre-compilation">Section 2.2.5</a> <span class="page">p. 16</span></h3>
+<p class="was">the compilation algorithm of CRE[MFOTL] to Lex</p>
+<p class="now">the compilation algorithm of CRE[MFOTL] to MFOTL</p>
+</section>
+
+<section class="erratum">
+<h3 id="e17"><a data-thesis="alg:compilation">Algorithm 2</a> <span class="page">p. 17</span></h3>
+<p class="was">Algorithm 2, line 5: $p \notin \mathbb{E} \wedge e$ occurs in $C \cup R \cup E$</p>
+<p class="now">$p \notin \mathbb{E} \wedge p$ occurs in $C \cup R \cup E$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e18"><a data-thesis="fig:lex-and-cre-correspondence">Figure 2.9</a> <span class="page">p. 18</span></h3>
+<p class="was">Last row, all three columns: $r_k: \bigwedge_{1 \le i \le k} \varphi_\ell \Rightarrow p_\ell$</p>
+<p class="now">$r_\ell: \bigwedge_{1 \le i \le k} \varphi_i \Rightarrow p_\ell$</p>
+<p>Same for $\psi_\ell$ and $\mathsf{exc}(s_\ell)$.</p>
+</section>
+
+<section class="erratum">
+<h3 id="e19"><a data-thesis="fig:lex-article-13">Figure 2.11</a> <span class="page">p. 21</span></h3>
+<p class="was">Lex formalization of Article 15(1), 15(2) and 15(5)</p>
+<p class="now">Lex formalization of Article 13(1), 13(2) and 13(5)</p>
+</section>
+
+<section class="erratum">
+<h3 id="e20"><a data-thesis="def:transition-relation-extension">Definition 2.48</a> <span class="page">p. 22</span></h3>
+<p class="was">finite traces $\sigma$ of events $\mathfrak{S}$</p>
+<p class="now">finite traces $\sigma$ of events $\mathfrak{E}$</p>
+<p class="was">$s \xrightarrow{\sigma \cdot \langle e \rangle} s'$ whenever …</p>
+<p class="now">$s \xrightarrow{\sigma \cdot \langle e \rangle} s''$ whenever …</p>
+</section>
+
+<section class="erratum">
+<h3 id="e22"><a data-thesis="def:event-system-trace">Definition 2.50</a> <span class="page">p. 22</span></h3>
+<p class="was">$s \xrightarrow{\rho} s'$</p>
+<p class="now">$s \xrightarrow{\sigma} s'$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e23"><a data-thesis="def:event-system-refinement">Definition 2.51</a> <span class="page">p. 23</span></h3>
+<p class="was">$R \subseteq \mathfrak{E} \times \mathfrak{E}$</p>
+<p class="now">$R \subseteq \mathfrak{S}_2 \times \mathfrak{S}_1$</p>
+<p class="was">Condition 2 ends $s_1 \xrightarrow{\pi(e_2)} s_1'$</p>
+<p class="now">$s_1 \xrightarrow{\pi(e_2)} s_1'$ and $(s_2', s_1') \in R$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e25">proof of <a data-thesis="theo:refinement-traces">Theorem 2.52</a> <span class="page">p. 23</span></h3>
+<p class="was">$(s_1', s_2') \in R$ (twice)</p>
+<p class="now">$(s_2', s_1') \in R$</p>
+<p class="was">such that $s_1' \xrightarrow{\pi(e)} s_1''$</p>
+<p class="now">… and $(s_2'', s_1'') \in R$</p>
+<p>Needed to carry the induction; follows from the corrected Definition 2.51.</p>
+<p class="was">$s_1' \xrightarrow{e} s_2''$</p>
+<p class="now">$s_1' \xrightarrow{\pi(e)} s_1''$</p>
+<p class="was">$s_1 \xrightarrow{\pi(\sigma')} s_1''$</p>
+<p class="now">$s_1 \xrightarrow{\pi(\sigma)} s_1''$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e29"><a data-thesis="def:event-system-trace-property">Definition 2.53</a> <span class="page">p. 24</span></h3>
+<p class="was">traces over events $\mathbb{E}$</p>
+<p class="now">traces over events $\mathfrak{E}$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e30"><a data-thesis="section:event-system-refinement">Section 2.5</a> <span class="page">p. 24</span></h3>
+<p class="was">$\Xi \vDash P$ denotes that the event system $\mathrm{traces}(\Xi, \mathfrak{I}) \subseteq P$</p>
+<p class="now">$\Xi, \mathfrak{I} \vDash P$ denotes that $\mathrm{traces}(\Xi, \mathfrak{I}) \subseteq P$</p>
+</section>
+
+<h2 id="chapter-3">Chapter 3: Refinement</h2>
+
+<section class="erratum">
+<h3 id="e31"><a data-thesis="section:cre-refinement-introduction">Section 3.1</a> <span class="page">p. 25</span></h3>
+<p class="was">if a Lex specification A refines an enforceable Lex specification B, then B is enforceable</p>
+<p class="now">…, then A is enforceable</p>
+</section>
+
+<section class="erratum">
+<h3 id="e32"><a data-thesis="subsection:system-traces">Section 3.2.1</a> <span class="page">p. 26</span></h3>
+<p class="was">The $\mathsf{tick}$ function is useful</p>
+<p class="now">The $\#\mathsf{tick}$ function is useful</p>
+</section>
+
+<section class="erratum">
+<h3 id="e33"><a data-thesis="def:cconv'">Definition 3.7</a> <span class="page">p. 27</span></h3>
+<p class="was">if $\mathrm{trim}(\sigma_s) = 0$</p>
+<p class="now">if $\mathrm{trim}(\sigma_s) = \varepsilon_s$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e34"><a data-thesis="subsection:system-traces">Section 3.2.1</a> <span class="page">p. 28</span></h3>
+<p class="was">any set of MFOTL traces $A \subseteq \mathbb{T}$ and any set of system traces $B \in \mathbb{T}_s$</p>
+<p class="now">any set of system traces $A \subseteq \mathbb{T}_s$ and any set of MFOTL traces $B \subseteq \mathbb{T}$</p>
+<p>As $c(A)$ and $d(B)$ need.</p>
+</section>
+
+<section class="erratum">
+<h3 id="e35"><a data-thesis="theo:trace-equivalence">Theorem 3.11</a> <span class="page">p. 28</span></h3>
+<p class="was">$\sigma = d(c(\sigma))$; same in Equation 3.1</p>
+<p class="now">$\sigma = c(d(\sigma))$</p>
+<p class="was">$\sigma_s = c(d(\sigma))$; Equation 3.2 has $c(d(\sigma_s))$</p>
+<p class="now">$\sigma_s = d(c(\sigma_s))$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e37">proof of <a data-thesis="theo:trace-equivalence">Theorem 3.11</a> <span class="page">p. 29</span></h3>
+<p class="was">the two equations become equivalent to Equation 3.1 and Equation 3.4</p>
+<p class="now">… to Equation 3.1 and Equation 3.2</p>
+<p class="was">Base case: $d(\tau, \varepsilon)$</p>
+<p class="now">$d'(\tau, \varepsilon)$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e39">proof of <a data-thesis="theo:trace-equivalence">Theorem 3.11</a> <span class="page">p. 30</span></h3>
+<p class="was">We have now shown 3.1 …, which directly implies 3.3</p>
+<p class="now">We have now shown 3.3 …, which directly implies 3.1</p>
+</section>
+
+<section class="erratum">
+<h3 id="e40"><a data-thesis="ex:system-trace">Example 3.12</a> <span class="page">p. 31</span></h3>
+<p class="was">system trace $\sigma_s := c(\sigma)$</p>
+<p class="now">$\sigma_s := d(\sigma)$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e41"><a data-thesis="def:induced-event-system">Definition 3.22</a> <span class="page">p. 34</span></h3>
+<p class="was">both cases of the proactive function: $\mu(\ldots, \#\mathsf{tick}(\sigma_s), D)$</p>
+<p class="now">$\mu(\ldots, \#\mathsf{tick}(\sigma_s), \mathsf{tick})$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e42"><a data-thesis="theo:induced-enforcement-event-system-soundness">Theorem 3.25</a> <span class="page">p. 35</span></h3>
+<p class="was">property $c(P) \subseteq \mathbb{T}_{s\omega}$; also $c(P)$ throughout the proof</p>
+<p class="now">$d(P) \subseteq \mathbb{T}_{s\omega}$</p>
+<p>$c$ maps system traces to MFOTL traces, $d$ the other way.</p>
+</section>
+
+<section class="erratum">
+<h3 id="e43"><a data-thesis="lem:cconv'-splitting">Lemma 3.26</a> <span class="page">p. 35</span></h3>
+<p class="was">last factor $c(\tau + \#\mathsf{tick}(\sigma_s), D)$</p>
+<p class="now">$c'(\tau + \#\mathsf{tick}(\sigma_s), D)$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e44"><a data-thesis="subsection:runtime-enforcement-event-system">Section 3.2.2</a>, proof after Lemma 3.27 <span class="page">p. 35</span></h3>
+<p class="was">Proof (no name, directly after Lemma 3.27)</p>
+<p class="now">Proof of Theorem 3.25</p>
+<p class="was">there would exist some contains all finite prefixes of $\sigma_s \in \ldots$ which is not a prefix for any trace</p>
+<p class="now">there would exist some $\sigma_s \in \ldots$ which is not a prefix of any trace</p>
+<p class="was">$\sigma_s \in \mathrm{traces}_\omega(\ldots) \subseteq \sigma_s' \in c(P)$</p>
+<p class="now">$\mathrm{traces}_\omega(\ldots) \subseteq d(P)$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e47"><a data-thesis="def:mediator-function-trace-extension">Definition 3.29</a> <span class="page">p. 36</span></h3>
+<p class="was">$\pi(\vec{\pi}(\sigma_s'), e)$</p>
+<p class="now">$\pi(\sigma_s', e)$</p>
+<p>$\pi$ takes the concrete trace as first argument.</p>
+</section>
+
+<section class="erratum">
+<h3 id="e48"><a data-thesis="def:cre-refinement">Definition 3.32</a> <span class="page">p. 37</span></h3>
+<p class="was">$S_C, \Gamma_C \leadsto_\pi S_A, \Gamma_A$</p>
+<p class="now">$S_A, \Gamma_A \leadsto_\pi S_C, \Gamma_C$</p>
+<p>As in the rules and the proof of Theorem 3.37.</p>
+</section>
+
+<section class="erratum">
+<h3 id="e49"><a data-thesis="subsection:refinement-of-cre-specifications">Section 3.3.2</a> <span class="page">p. 37</span></h3>
+<p class="was">$\varphi := \Box(\neg p(1))$</p>
+<p class="now">$\varphi := \Box(\neg P(1))$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e50"><a data-thesis="subsection:refinement-of-cre-specifications">Section 3.3.2</a> <span class="page">p. 38</span></h3>
+<p class="was">$\vec{pi}$</p>
+<p class="now">$\vec{\pi}$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e51"><a data-thesis="def:mfotl-map-function-to-mediator-function">Definition 3.33</a> <span class="page">p. 38</span></h3>
+<p class="was">$\mathrm{map}(c(\sigma_s \cdot D))$</p>
+<p class="now">$\mathrm{map}(c(\sigma_s \cdot D_C))$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e52"><a data-thesis="lem:cre-refinement-mediator-function">Lemma 3.34</a> <span class="page">p. 38</span></h3>
+<p class="was">$\overrightarrow{d(\mathrm{map})}(c(\sigma))$</p>
+<p class="now">$\overrightarrow{d(\mathrm{map})}(d(\sigma))$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e53">proof of <a data-thesis="theo:cre-refinement-induced-event-system-refinement">Theorem 3.37</a> <span class="page">p. 40</span></h3>
+<p class="was">$\exists \mathcal{E}_A.\ \forall \sigma \in \mathbb{T}.\ \sigma \in \mathcal{L}(S_A)$ (enforcer $\mathcal{E}_A$)</p>
+<p class="now">$\ldots\ \mathcal{E}_A(\sigma) \in \mathcal{L}(S_A)$</p>
+</section>
+
+<h2 id="chapter-4">Chapter 4: Implementation</h2>
+
+<section class="erratum">
+<h3 id="e54"><a data-thesis="section:methodology-refinement-of-lex-specifications">Section 4.2</a> <span class="page">p. 43</span></h3>
+<p class="was">refine edp</p>
+<p class="now">refine epd</p>
+</section>
+
+<section class="erratum">
+<h3 id="e55"><a data-thesis="subsection:lex-rule-strengthening-and-weakening">Section 4.2.2</a> <span class="page">p. 45</span></h3>
+<p class="was">Refinement rules have the form replace …</p>
+<p class="now">Replacement rules have the form replace …</p>
+<p class="was">the constitutive event appears monotonically / anti-monotonically</p>
+<p class="now">the constituted event …</p>
+</section>
+
+<h2 id="chapter-b">Appendix B: Additional proofs</h2>
+
+<section class="erratum">
+<h3 id="e57"><a data-thesis="appendix:section:proof-splitting-lemma">Appendix B.1</a> <span class="page">p. 57</span></h3>
+<p class="was">Base case: $c'(0, \varepsilon_s)$, then $c'(0, \sigma_s)$</p>
+<p class="now">$c'(\tau, \varepsilon_s)$, then $c'(\tau, \sigma_s)$</p>
+<p class="was">Induction hypothesis: $c(\tau + \#\mathsf{tick}(\sigma_s'), D)$</p>
+<p class="now">$c'(\tau + \#\mathsf{tick}(\sigma_s'), D)$</p>
+<p class="was">Case $\sigma_s = \mathsf{tick}^k$: $c(\tau, \ldots)$ (five times)</p>
+<p class="now">$c'(\tau, \ldots)$</p>
+</section>
+
+<section class="erratum">
+<h3 id="e60"><a data-thesis="appendix:section:proof-enf-es-trace-correspondance">Appendix B.2</a> <span class="page">p. 59</span></h3>
+<p class="was">$c'(\#\mathsf{tick}(\sigma_s', \gamma(\sigma_s')))$ (three times)</p>
+<p class="now">$c'(\#\mathsf{tick}(\sigma_s'), \gamma(\sigma_s'))$</p>
+</section>
+
+<h2 id="typos">Typos and wording</h2>
+
+<details>
+<summary>65 small corrections that do not change the meaning</summary>
+<div class="table-scroll"><table>
+<thead><tr><th scope="col">Page</th><th scope="col">Reads</th><th scope="col">Should read</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>for each system (no full stop)</td><td>for each system.</td></tr>
+<tr><td>2</td><td>other kind of norms</td><td>other kinds of norms</td></tr>
+<tr><td>2</td><td>in so far as that Lex specifications are</td><td>insofar as Lex specifications are</td></tr>
+<tr><td>3</td><td>implementats refinement</td><td>implements refinement</td></tr>
+<tr><td>3</td><td>The contributions of this thesis are as followed</td><td>… are as follows</td></tr>
+<tr><td>5</td><td>is the the same</td><td>is the same</td></tr>
+<tr><td>Ch. 2</td><td>et. al</td><td>et al.</td></tr>
+<tr><td>7</td><td>defined as followed (Definitions 2.18 and 2.20)</td><td>defined as follows</td></tr>
+<tr><td>8</td><td>An MFOTL formula $\varphi$ is satisfied … is denoted by</td><td>That an MFOTL formula $\varphi$ is satisfied … is denoted by</td></tr>
+<tr><td>11</td><td>the systems behavior</td><td>the system's behavior</td></tr>
+<tr><td>12</td><td>Hublet et. al expands this expands this system</td><td>Hublet et al. expand this system</td></tr>
+<tr><td>13</td><td>would compiles</td><td>would compile</td></tr>
+<tr><td>14</td><td>arity funciton</td><td>arity function</td></tr>
+<tr><td>14</td><td>deifnes</td><td>defines</td></tr>
+<tr><td>15</td><td>for an entire CRE-policy as followed</td><td>… as follows</td></tr>
+<tr><td>18</td><td>becomse</td><td>becomes</td></tr>
+<tr><td>18</td><td>which rule(s) the apply to</td><td>which rule(s) they apply to</td></tr>
+<tr><td>19</td><td>predifined (twice)</td><td>predefined</td></tr>
+<tr><td>19</td><td>; This has</td><td>; this has</td></tr>
+<tr><td>19</td><td>refered to</td><td>referred to</td></tr>
+<tr><td>19</td><td>can always be made by stating all levels can always be made by giving the full path</td><td>can always be made by giving the full path</td></tr>
+<tr><td>19</td><td>on a hands on example</td><td>on a hands-on example</td></tr>
+<tr><td>21</td><td>persso {s} sends automated commmunication</td><td>person {s} sends automated communication</td></tr>
+<tr><td>21</td><td>persen {s} faxes</td><td>person {s} faxes</td></tr>
+<tr><td>20</td><td>mentionend</td><td>mentioned</td></tr>
+<tr><td>22</td><td>the marketing for a product or service belonging to the sender</td><td>the marketing is for a product or service belonging to the sender</td></tr>
+<tr><td>22</td><td>Sprenger et al. defines event systems</td><td>Sprenger et al. define event systems</td></tr>
+<tr><td>23</td><td>Sprenger et. al states the following theorem</td><td>Sprenger et al. state the following theorem</td></tr>
+<tr><td>23</td><td>inital state</td><td>initial state</td></tr>
+<tr><td>23</td><td>there exists there exists</td><td>there exists</td></tr>
+<tr><td>23</td><td>and. (stray full stop)</td><td>and</td></tr>
+<tr><td>23</td><td>hypthesis</td><td>hypothesis</td></tr>
+<tr><td>24</td><td>requires to make decisions on</td><td>requires making decisions on</td></tr>
+<tr><td>24</td><td>by ways of refinement</td><td>by way of refinement</td></tr>
+<tr><td>25</td><td>isomorph to</td><td>isomorphic to</td></tr>
+<tr><td>25</td><td>We will also define what Refinement for MFOTL formulae as well as Lex specifications.</td><td>We will also define refinement for MFOTL formulae as well as Lex specifications.</td></tr>
+<tr><td>26</td><td>a different trace definition as in Definition 2.6</td><td>a different trace definition than in Definition 2.6</td></tr>
+<tr><td>28</td><td>each others inverses</td><td>each other's inverses</td></tr>
+<tr><td>29</td><td>We proof this</td><td>We prove this</td></tr>
+<tr><td>Ch. 3</td><td>et. al</td><td>et al.</td></tr>
+<tr><td>31</td><td>prior work and Section 2</td><td>prior work and Chapter 2</td></tr>
+<tr><td>31</td><td>an alternative runtime enforcement model than that presented in Section 2.2.1. and by Hublet et al.</td><td>a runtime enforcement model different from that presented in Section 2.2.1 and by Hublet et al.</td></tr>
+<tr><td>32</td><td>seciont</td><td>section</td></tr>
+<tr><td>33</td><td>can be extend</td><td>can be extended</td></tr>
+<tr><td>33</td><td>event systems inin Sprenger et al. (Section 2.4), states …</td><td>event systems in Sprenger et al. (Section 2.4). (drop the stray words "states …")</td></tr>
+<tr><td>34</td><td>difers</td><td>differs</td></tr>
+<tr><td>34</td><td>soundenss</td><td>soundness</td></tr>
+<tr><td>35</td><td>inifinite</td><td>infinite</td></tr>
+<tr><td>35</td><td>P. and since</td><td>P. And since</td></tr>
+<tr><td>37</td><td>go ahead and proof</td><td>go ahead and prove</td></tr>
+<tr><td>40</td><td>We know that two enforcers … exists (Theorems 3.35) and that its induced event Systems are</td><td>We know that an enforcer … exists (Theorem 3.35) and that its induced event system is</td></tr>
+<tr><td>41</td><td>to R. e.g. starting</td><td>to R. E.g. starting</td></tr>
+<tr><td>45</td><td>This is condition is necessary</td><td>This condition is necessary</td></tr>
+<tr><td>46</td><td>mono. contrs.</td><td>mono. constrs.</td></tr>
+<tr><td>46</td><td>However, monotonicity depends on the topological ordering, it can only be determined</td><td>However, as monotonicity depends on the topological ordering, it can only be determined</td></tr>
+<tr><td>46</td><td>refinement rules and. The forwarded</td><td>refinement rules, and the forwarded</td></tr>
+<tr><td>48</td><td>one for giving and for withdrawing consent</td><td>one for giving and one for withdrawing consent</td></tr>
+<tr><td>48</td><td>The type for the data type of person</td><td>The data type person</td></tr>
+<tr><td>48</td><td>not even have these a fax or automated phone</td><td>not even have a fax or automated phone</td></tr>
+<tr><td>48</td><td>python library</td><td>Python library</td></tr>
+<tr><td>51</td><td>ensure That</td><td>ensure that</td></tr>
+<tr><td>58</td><td>inifinite</td><td>infinite</td></tr>
+<tr><td>58</td><td>the conversion function c removes implicitly trims system traces</td><td>the conversion function c implicitly trims system traces</td></tr>
+<tr><td>59</td><td>is used by in lines 6 and 7</td><td>is used in lines 6 and 7</td></tr>
+<tr><td>53</td><td>electronic commu- nications sector</td><td>electronic communications sector</td></tr>
+</tbody>
+</table></div>
+</details>

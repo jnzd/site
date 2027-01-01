@@ -130,8 +130,11 @@ strong { color: var(--strong); font-weight: 600; }
 .hero .subtitle:empty, .hero .actions:empty, .hero .byline:empty, .hero-visual:empty { display: none; }
 .byline { display: flex; flex-wrap: wrap; gap: 0.2rem 1.5rem; color: var(--muted); font-size: 0.9rem; }
 .byline .author { color: var(--strong); }
-/* One main action; the others are links with an icon, as on the landing page. */
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.6rem; padding-top: 1.3rem; }
+/* One main action; the others are links with an icon, as on the landing page.
+   The row is as wide as the subtitle (34em at 1.15rem). With five or more, the
+   main one gets its own line, so that no link is left alone on the second. */
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.6rem; padding-top: 1.3rem; max-width: 39.1rem; }
+.actions:has(> :nth-child(5)) > .primary { margin-right: calc(100% - 12rem); }
 .actions .button { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }
 .actions .button:not(.primary) { padding-inline: 0; border-color: transparent; }
 .actions .button:not(.primary):hover { color: var(--accent); }
